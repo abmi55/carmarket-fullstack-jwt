@@ -7,6 +7,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.stream.Collectors;
@@ -39,19 +40,32 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.BAD_REQUEST, message);
     }
 
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ErrorResponse> handleResponseStatus(ResponseStatusException ex) {
+        String message = ex.getReason() == null ? ex.getMessage() : ex.getReason();
+        return buildResponse(ex.getStatusCode(), message);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(Exception ex) {
         return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error occurred");
     }
 
-    private ResponseEntity<ErrorResponse> buildResponse(HttpStatus status, String message) {
+    private ResponseEntity<ErrorResponse> buildResponse(org.springframework.http.HttpStatusCode status, String message) {
         ErrorResponse body = new ErrorResponse(
                 status.value(),
-                status.getReasonPhrase(),
+                resolveReason(status),
                 message,
                 Instant.now().toString()
         );
         return ResponseEntity.status(status).body(body);
+    }
+
+    private String resolveReason(org.springframework.http.HttpStatusCode status) {
+        if (status instanceof HttpStatus httpStatus) {
+            return httpStatus.getReasonPhrase();
+        }
+        return "Error";
     }
 
     private String formatFieldError(FieldError error) {
