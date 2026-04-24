@@ -1,0 +1,179 @@
+package com.abbasdev.carmarket.unit;
+
+import com.abbasdev.carmarket.dto.request.CreateListingRequest;
+import com.abbasdev.carmarket.dto.request.UpdateListingRequest;
+import com.abbasdev.carmarket.exception.ResourceNotFoundException;
+import com.abbasdev.carmarket.exception.UnauthorizedException;
+import com.abbasdev.carmarket.model.Car;
+import com.abbasdev.carmarket.model.FuelType;
+import com.abbasdev.carmarket.model.Gearbox;
+import com.abbasdev.carmarket.model.Listing;
+import com.abbasdev.carmarket.model.Role;
+import com.abbasdev.carmarket.model.Status;
+import com.abbasdev.carmarket.model.User;
+import com.abbasdev.carmarket.repository.CarRepository;
+import com.abbasdev.carmarket.repository.ListingRepository;
+import com.abbasdev.carmarket.repository.UserRepository;
+import com.abbasdev.carmarket.service.ListingService;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class ListingServiceTest {
+
+    @Mock
+    private ListingRepository listingRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private CarRepository carRepository;
+
+    @InjectMocks
+    private ListingService listingService;
+
+    @Test
+    void getAllListingsReturnsOnlyActiveListings() {
+        when(listingRepository.findByStatus(Status.ACTIVE)).thenReturn(List.of(
+                listing(1L, "owner", Role.USER, Status.ACTIVE),
+                listing(2L, "owner", Role.USER, Status.ACTIVE)
+        ));
+
+        var result = listingService.getAllListings();
+
+        assertEquals(2, result.size());
+        assertEquals("ACTIVE", result.get(0).status());
+        assertEquals("ACTIVE", result.get(1).status());
+    }
+
+    @Test
+    void getListingByIdThrowsNotFoundExceptionWhenNotFound() {
+        when(listingRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> listingService.getListingById(99L));
+    }
+
+    @Test
+    void createListingSavesCorrectly() {
+        User user = user("owner", Role.USER);
+        Car savedCar = Car.builder()
+                .id(5L)
+                .brand("Volvo")
+                .model("V70")
+                .year(2019)
+                .mileage(10000)
+                .fuelType(FuelType.DIESEL)
+                .gearbox(Gearbox.AUTOMAT)
+                .build();
+        Listing savedListing = Listing.builder()
+                .id(6L)
+                .title("Nice car")
+                .description("desc")
+                .price(150000)
+                .status(Status.ACTIVE)
+                .user(user)
+                .car(savedCar)
+                .build();
+
+        when(userRepository.findByUsername("owner")).thenReturn(Optional.of(user));
+        when(carRepository.save(any(Car.class))).thenReturn(savedCar);
+        when(listingRepository.save(any(Listing.class))).thenReturn(savedListing);
+
+        CreateListingRequest request = new CreateListingRequest(
+                "Nice car", "desc", 150000, "Volvo", "V70", 2019, 10000, "DIESEL", "AUTOMAT"
+        );
+
+        var response = listingService.createListing(request, "owner");
+
+        assertEquals(6L, response.id());
+        assertEquals("owner", response.username());
+        assertEquals("Volvo", response.brand());
+    }
+
+    @Test
+    void deleteListingThrowsUnauthorizedWhenNotOwner() {
+        Listing listing = listing(10L, "owner", Role.USER, Status.ACTIVE);
+        User actor = user("other", Role.USER);
+        when(listingRepository.findById(10L)).thenReturn(Optional.of(listing));
+        when(userRepository.findByUsername("other")).thenReturn(Optional.of(actor));
+
+        assertThrows(UnauthorizedException.class, () -> listingService.deleteListing(10L, "other"));
+    }
+
+    @Test
+    void deleteListingSetsStatusRemovedWhenOwner() {
+        Listing listing = listing(11L, "owner", Role.USER, Status.ACTIVE);
+        User actor = user("owner", Role.USER);
+        when(listingRepository.findById(11L)).thenReturn(Optional.of(listing));
+        when(userRepository.findByUsername("owner")).thenReturn(Optional.of(actor));
+        when(listingRepository.save(any(Listing.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        listingService.deleteListing(11L, "owner");
+
+        ArgumentCaptor<Listing> captor = ArgumentCaptor.forClass(Listing.class);
+        verify(listingRepository).save(captor.capture());
+        assertEquals(Status.REMOVED, captor.getValue().getStatus());
+    }
+
+    @Test
+    void updateListingAllowsAdminEvenIfNotOwner() {
+        Listing listing = listing(12L, "owner", Role.USER, Status.ACTIVE);
+        User admin = user("admin", Role.ADMIN);
+        when(listingRepository.findById(12L)).thenReturn(Optional.of(listing));
+        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
+        when(listingRepository.save(any(Listing.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UpdateListingRequest request = new UpdateListingRequest("Updated", "new", 200000);
+        var response = listingService.updateListing(12L, request, "admin");
+
+        assertEquals("Updated", response.title());
+        assertEquals(200000, response.price());
+        verify(listingRepository).save(listing);
+    }
+
+    private Listing listing(Long id, String ownerUsername, Role ownerRole, Status status) {
+        User owner = user(ownerUsername, ownerRole);
+        Car car = Car.builder()
+                .id(1L)
+                .brand("Volvo")
+                .model("V70")
+                .year(2019)
+                .mileage(10000)
+                .fuelType(FuelType.DIESEL)
+                .gearbox(Gearbox.AUTOMAT)
+                .build();
+        return Listing.builder()
+                .id(id)
+                .title("title")
+                .description("desc")
+                .price(100000)
+                .status(status)
+                .user(owner)
+                .car(car)
+                .build();
+    }
+
+    private User user(String username, Role role) {
+        return User.builder()
+                .id(1L)
+                .username(username)
+                .email(username + "@example.com")
+                .password("pw")
+                .role(role)
+                .build();
+    }
+}
