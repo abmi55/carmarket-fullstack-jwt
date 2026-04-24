@@ -8,6 +8,8 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Component
 public class JwtTokenProvider {
@@ -34,6 +36,29 @@ public class JwtTokenProvider {
         return header + "." + payload + "." + signature;
     }
 
+    public boolean validateToken(String token) {
+        try {
+            String[] parts = splitToken(token);
+            String expectedSignature = sign(parts[0] + "." + parts[1]);
+            if (!expectedSignature.equals(parts[2])) {
+                return false;
+            }
+
+            long expiration = extractLongClaim(decodePayload(parts[1]), "exp");
+            return Instant.now().toEpochMilli() < expiration;
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    public String extractUsername(String token) {
+        return extractStringClaim(decodePayload(splitToken(token)[1]), "sub");
+    }
+
+    public String extractRole(String token) {
+        return extractStringClaim(decodePayload(splitToken(token)[1]), "role");
+    }
+
     private String sign(String content) {
         try {
             Mac mac = Mac.getInstance(HMAC_ALGORITHM);
@@ -50,7 +75,45 @@ public class JwtTokenProvider {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(value.getBytes(StandardCharsets.UTF_8));
     }
 
+    private String decodePayload(String encodedPayload) {
+        return new String(Base64.getUrlDecoder().decode(encodedPayload), StandardCharsets.UTF_8);
+    }
+
+    private String[] splitToken(String token) {
+        if (token == null || token.isBlank()) {
+            throw new IllegalArgumentException("Token is empty");
+        }
+
+        String[] parts = token.split("\\.");
+        if (parts.length != 3) {
+            throw new IllegalArgumentException("Token is malformed");
+        }
+        return parts;
+    }
+
+    private String extractStringClaim(String json, String claimName) {
+        Pattern pattern = Pattern.compile("\"" + Pattern.quote(claimName) + "\"\\s*:\\s*\"([^\"]*)\"");
+        Matcher matcher = pattern.matcher(json);
+        if (!matcher.find()) {
+            throw new IllegalArgumentException("Missing claim: " + claimName);
+        }
+        return unescape(matcher.group(1));
+    }
+
+    private long extractLongClaim(String json, String claimName) {
+        Pattern pattern = Pattern.compile("\"" + Pattern.quote(claimName) + "\"\\s*:\\s*(\\d+)");
+        Matcher matcher = pattern.matcher(json);
+        if (!matcher.find()) {
+            throw new IllegalArgumentException("Missing claim: " + claimName);
+        }
+        return Long.parseLong(matcher.group(1));
+    }
+
     private String escape(String value) {
         return value.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    private String unescape(String value) {
+        return value.replace("\\\"", "\"").replace("\\\\", "\\");
     }
 }

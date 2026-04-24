@@ -10,7 +10,7 @@ import com.abbasdev.carmarket.model.User;
 import com.abbasdev.carmarket.repository.UserRepository;
 import com.abbasdev.carmarket.security.JwtTokenProvider;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -62,7 +62,7 @@ public class AuthService {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.username(), request.password())
             );
-        } catch (BadCredentialsException ex) {
+        } catch (AuthenticationException ex) {
             throw new UnauthorizedException("Invalid credentials");
         }
 

@@ -13,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.security.core.userdetails.UserDetailsService;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -29,6 +30,12 @@ class AuthControllerSliceTest {
 
     @MockitoBean
     private AuthService authService;
+
+    @MockitoBean
+    private com.abbasdev.carmarket.security.JwtTokenProvider jwtTokenProvider;
+
+    @MockitoBean
+    private UserDetailsService userDetailsService;
 
     @Test
     void postRegisterWithValidBodyReturnsCreated() throws Exception {
