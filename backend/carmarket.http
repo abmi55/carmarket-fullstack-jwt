@@ -1,8 +1,8 @@
 ### Car Market API — Request Collection
 
 @baseUrl = http://localhost:8080
-@adminToken =
-@userToken =eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJqb2huZG9lIiwicm9sZSI6IlVTRVIiLCJpYXQiOjE3NzcxMTQ1NjAzOTYsImV4cCI6MTc3NzEyNTM2MDM5Nn0.7EPcMcLrcXn06uC7IuKAJbRJMya8bRRi2kMKn9cG1-M
+@adminToken =eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsInJvbGUiOiJBRE1JTiIsImlhdCI6MTc3NzEyNzI2NzQ0MSwiZXhwIjoxNzc3MTM4MDY3NDQxfQ.izv7xjUfRFSyh9oL-Fi50NNvYPUTblw4X0lkOYSN0BY
+@userToken =eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJqb2huZG9lIiwicm9sZSI6IlVTRVIiLCJpYXQiOjE3NzcxMjc0ODU1NDIsImV4cCI6MTc3NzEzODI4NTU0Mn0.PjVKvDt2doQOiicsi29jku4YR_tj-mOu0wgBKHlZJ-U
 @invalidToken = eyJhbGciOiJIUzI1NiJ9.invalid.signature
 
 ###############################################################
@@ -86,10 +86,11 @@ Content-Type: application/json
 
 {
   "username": "admin",
-  "password": "password123"
+  "password": "password"
 }
 
 ###
+
 
 ###############################################################
 # LISTINGS — Publika endpoints

@@ -67,6 +67,12 @@ public class AuthService {
 
     public AuthResponse login(LoginRequest request) {
         log.info("AuthService.login started username={}", request.username());
+        User dbUser = userRepository.findByUsername(request.username()).orElse(null);
+        if (dbUser != null) {
+            log.info("Found user in DB: username={} role={} passwordHash={}",
+                    dbUser.getUsername(), dbUser.getRole(), dbUser.getPassword());
+            log.info("Password matches: {}", passwordEncoder.matches(request.password(), dbUser.getPassword()));
+        }
         try {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.username(), request.password())

@@ -2,8 +2,7 @@
 -- Password for all seeded users: password123 (BCrypt hash)
 
 INSERT IGNORE INTO users (username, email, password, role, created_at) VALUES
-    ('admin', 'admin@carmarket.se', '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ADMIN', NOW()),
-    ('johndoe', 'johndoe@example.com', '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'USER', NOW());
+    ('admin', 'admin@carmarket.se', '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'ADMIN', NOW());
 
 INSERT IGNORE INTO cars (brand, model, car_year, mileage, registration_number, fuel_type, gearbox, color) VALUES
     ('Volvo', 'V60', 2021, 32000, 'AAA 001', 'DIESEL', 'AUTOMAT', 'Black'),
