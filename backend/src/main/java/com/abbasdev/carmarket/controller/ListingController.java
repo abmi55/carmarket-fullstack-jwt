@@ -5,6 +5,8 @@ import com.abbasdev.carmarket.dto.request.UpdateListingRequest;
 import com.abbasdev.carmarket.dto.response.ListingResponse;
 import com.abbasdev.carmarket.service.ListingService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -24,6 +26,8 @@ import java.util.List;
 @RequestMapping("/api/listings")
 public class ListingController {
 
+    private static final Logger log = LoggerFactory.getLogger(ListingController.class);
+
     private final ListingService listingService;
 
     public ListingController(ListingService listingService) {
@@ -32,11 +36,13 @@ public class ListingController {
 
     @GetMapping
     public ResponseEntity<List<ListingResponse>> getAllListings() {
+        log.info("Incoming request: method=GET endpoint=/api/listings");
         return ResponseEntity.ok(listingService.getAllListings());
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ListingResponse> getListingById(@PathVariable Long id) {
+        log.info("Incoming request: method=GET endpoint=/api/listings/{} listingId={}", id, id);
         return ResponseEntity.ok(listingService.getListingById(id));
     }
 
@@ -49,12 +55,17 @@ public class ListingController {
             @RequestParam(required = false) Integer year,
             @RequestParam(required = false) String fuelType
     ) {
+        log.info(
+                "Incoming request: method=GET endpoint=/api/listings/search brand={} model={} minPrice={} maxPrice={} year={} fuelType={}",
+                brand, model, minPrice, maxPrice, year, fuelType
+        );
         return ResponseEntity.ok(listingService.searchListings(brand, model, minPrice, maxPrice, year, fuelType));
     }
 
     @PostMapping
     public ResponseEntity<ListingResponse> createListing(@Valid @RequestBody CreateListingRequest request) {
         String username = currentUsername();
+        log.info("Incoming request: method=POST endpoint=/api/listings username={} title={} brand={} model={}", username, request.title(), request.brand(), request.model());
         return ResponseEntity.status(HttpStatus.CREATED).body(listingService.createListing(request, username));
     }
 
@@ -64,12 +75,14 @@ public class ListingController {
             @Valid @RequestBody UpdateListingRequest request
     ) {
         String username = currentUsername();
+        log.info("Incoming request: method=PUT endpoint=/api/listings/{} listingId={} username={} title={}", id, id, username, request.title());
         return ResponseEntity.ok(listingService.updateListing(id, request, username));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteListing(@PathVariable Long id) {
         String username = currentUsername();
+        log.info("Incoming request: method=DELETE endpoint=/api/listings/{} listingId={} username={}", id, id, username);
         listingService.deleteListing(id, username);
         return ResponseEntity.ok().build();
     }
@@ -77,6 +90,7 @@ public class ListingController {
     @GetMapping("/my-listings")
     public ResponseEntity<List<ListingResponse>> getMyListings() {
         String username = currentUsername();
+        log.info("Incoming request: method=GET endpoint=/api/listings/my-listings username={}", username);
         return ResponseEntity.ok(listingService.getMyListings(username));
     }
 

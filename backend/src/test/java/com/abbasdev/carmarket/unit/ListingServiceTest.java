@@ -94,7 +94,7 @@ class ListingServiceTest {
         when(listingRepository.save(any(Listing.class))).thenReturn(savedListing);
 
         CreateListingRequest request = new CreateListingRequest(
-                "Nice car", "desc", 150000, "Volvo", "V70", 2019, 10000, "DIESEL", "AUTOMAT"
+                "Nice car", "desc", 150000, "Volvo", "V70", 2019, 10000, FuelType.DIESEL, Gearbox.AUTOMAT
         );
 
         var response = listingService.createListing(request, "owner");

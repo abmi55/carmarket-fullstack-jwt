@@ -6,6 +6,8 @@ import com.abbasdev.carmarket.dto.response.UserResponse;
 import com.abbasdev.carmarket.model.Status;
 import com.abbasdev.carmarket.service.AdminService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -28,6 +30,8 @@ import static org.springframework.http.HttpStatus.OK;
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminController {
 
+    private static final Logger log = LoggerFactory.getLogger(AdminController.class);
+
     private final AdminService adminService;
 
     public AdminController(AdminService adminService) {
@@ -36,22 +40,26 @@ public class AdminController {
 
     @GetMapping("/listings")
     public ResponseEntity<List<ListingResponse>> getAllListings() {
+        log.info("Incoming request: method=GET endpoint=/api/admin/listings");
         return ResponseEntity.ok(adminService.getAllListingsAdmin());
     }
 
     @DeleteMapping("/listings/{id}")
     public ResponseEntity<Void> permanentDeleteListing(@PathVariable Long id) {
+        log.info("Incoming request: method=DELETE endpoint=/api/admin/listings/{id} listingId={}", id);
         adminService.permanentDeleteListing(id);
         return ResponseEntity.status(OK).build();
     }
 
     @GetMapping("/users")
     public ResponseEntity<List<UserResponse>> getAllUsers() {
+        log.info("Incoming request: method=GET endpoint=/api/admin/users");
         return ResponseEntity.ok(adminService.getAllUsers());
     }
 
     @DeleteMapping("/users/{id}")
     public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
+        log.info("Incoming request: method=DELETE endpoint=/api/admin/users/{id} userId={}", id);
         adminService.deleteUser(id);
         return ResponseEntity.status(OK).build();
     }
@@ -61,6 +69,7 @@ public class AdminController {
             @PathVariable Long id,
             @Valid @RequestBody UpdateListingStatusRequest request
     ) {
+        log.info("Incoming request: method=PUT endpoint=/api/admin/listings/{}/status listingId={} requestedStatus={}", id, id, request.status());
         Status status;
         try {
             status = Status.valueOf(request.status().toUpperCase(Locale.ROOT));

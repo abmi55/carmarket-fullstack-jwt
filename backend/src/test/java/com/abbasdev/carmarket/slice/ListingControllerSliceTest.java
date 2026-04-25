@@ -74,6 +74,15 @@ class ListingControllerSliceTest {
     }
 
     @Test
+    @WithMockUser(username = "owner", roles = "USER")
+    void postListingWithInvalidBodyReturnsBadRequest() throws Exception {
+        mockMvc.perform(post("/api/listings")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"\",\"price\":-1}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     @WithMockUser(username = "other", roles = "USER")
     void deleteListingAsWrongUserReturnsForbidden() throws Exception {
         doThrow(new UnauthorizedException("Not owner")).when(listingService).deleteListing(anyLong(), eq("other"));

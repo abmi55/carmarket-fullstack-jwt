@@ -1,8 +1,8 @@
 ### Car Market API — Request Collection
-### Bas-URL och variabler
+
 @baseUrl = http://localhost:8080
 @adminToken =
-@userToken =
+@userToken =eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJqb2huZG9lIiwicm9sZSI6IlVTRVIiLCJpYXQiOjE3NzcxMTQ1NjAzOTYsImV4cCI6MTc3NzEyNTM2MDM5Nn0.7EPcMcLrcXn06uC7IuKAJbRJMya8bRRi2kMKn9cG1-M
 @invalidToken = eyJhbGciOiJIUzI1NiJ9.invalid.signature
 
 ###############################################################
@@ -14,58 +14,59 @@ POST {{baseUrl}}/api/auth/register
 Content-Type: application/json
 
 {
-  "username": "testuser",
-  "email": "testuser@example.com",
+  "username": "johndoe",
+  "email": "johndoe@example.com",
   "password": "password123"
 }
 
----
+###
 
 ### [AUTH-2] Registrera redan existerande användare — 409 CONFLICT
 POST {{baseUrl}}/api/auth/register
 Content-Type: application/json
 
 {
-  "username": "testuser",
-  "email": "testuser@example.com",
+  "username": "johndoe",
+  "email": "johndoe@example.com",
   "password": "password123"
 }
 
----
+###
 
-### [AUTH-3] Registrera med ogiltig body (tomt username) — 400 BAD REQUEST
+### [AUTH-3] Registrera med ogiltig body — 400 BAD REQUEST
 POST {{baseUrl}}/api/auth/register
 Content-Type: application/json
 
 {
   "username": "",
-  "email": "invalid-email",
+  "email": "inte-en-email",
   "password": "123"
 }
 
----
+###
 
-### [AUTH-4] Logga in — 200 OK (kopiera token härifrån)
+### [AUTH-4] Logga in som användare — 200 OK
+# Kopiera token från svaret och klistra in i @userToken ovan
 POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
 
 {
-  "username": "testuser",
+  "username": "johndoe",
   "password": "password123"
 }
 
----
+###
 
 ### [AUTH-5] Logga in med fel lösenord — 401 UNAUTHORIZED
 POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
 
 {
-  "username": "testuser",
-  "password": "felaktigt_lösenord"
+  "username": "johndoe",
+  "password": "felaktigt_losenord"
 }
 
----
+###
 
 ### [AUTH-6] Logga in med obefintlig användare — 401 UNAUTHORIZED
 POST {{baseUrl}}/api/auth/login
@@ -76,70 +77,61 @@ Content-Type: application/json
   "password": "password123"
 }
 
----
+###
 
-### [AUTH-7] Registrera admin-användare — 201 CREATED
-POST {{baseUrl}}/api/auth/register
-Content-Type: application/json
-
-{
-  "username": "adminuser",
-  "email": "admin@example.com",
-  "password": "adminpass123"
-}
-
----
-
-### [AUTH-8] Logga in som admin — 200 OK (kopiera adminToken härifrån)
+### [AUTH-7] Logga in som admin — 200 OK
+# Kopiera token från svaret och klistra in i @adminToken ovan
 POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
 
 {
-  "username": "adminuser",
-  "password": "adminpass123"
+  "username": "admin",
+  "password": "password123"
 }
+
+###
 
 ###############################################################
 # LISTINGS — Publika endpoints
 ###############################################################
 
-### [LIST-1] Hämta alla aktiva annonser — 200 OK (publikt, ingen token)
+### [LIST-1] Hämta alla aktiva annonser — 200 OK
 GET {{baseUrl}}/api/listings
 
----
+###
 
 ### [LIST-2] Hämta annons med ID — 200 OK
 GET {{baseUrl}}/api/listings/1
 
----
+###
 
 ### [LIST-3] Hämta annons som inte finns — 404 NOT FOUND
 GET {{baseUrl}}/api/listings/99999
 
----
+###
 
-### [LIST-4] Sök annonser med brand-filter — 200 OK
+### [LIST-4] Sök med brand-filter — 200 OK
 GET {{baseUrl}}/api/listings/search?brand=Toyota
 
----
+###
 
 ### [LIST-5] Sök med flera filter — 200 OK
-GET {{baseUrl}}/api/listings/search?brand=Volvo&minPrice=50000&maxPrice=200000&fuelType=BENSIN
+GET {{baseUrl}}/api/listings/search?brand=Volvo&minPrice=100000&maxPrice=400000&fuelType=DIESEL
 
----
+###
 
 ### [LIST-6] Sök med år-filter — 200 OK
 GET {{baseUrl}}/api/listings/search?year=2020
 
----
+###
 
 ### [LIST-7] Sök med modell — 200 OK
-GET {{baseUrl}}/api/listings/search?model=Avensis
+GET {{baseUrl}}/api/listings/search?model=Corolla
 
----
+###
 
 ###############################################################
-# LISTINGS — Skyddade endpoints (kräver token)
+# LISTINGS — Skyddade endpoints (kräver userToken)
 ###############################################################
 
 ### [LIST-8] Skapa annons — 201 CREATED
@@ -149,31 +141,29 @@ Authorization: Bearer {{userToken}}
 
 {
   "title": "Toyota Avensis 2014 till salu",
-  "description": "Välskött bil med låg miltal",
+  "description": "Välskött bil med låg miltal och full servicehistorik.",
   "price": 85000,
-  "car": {
-    "brand": "Toyota",
-    "model": "Avensis",
-    "year": 2014,
-    "mileage": 120000,
-    "fuelType": "BENSIN",
-    "gearbox": "MANUELL",
-    "color": "Silver"
+  "brand": "Toyota",
+  "model": "Avensis",
+  "year": 2014,
+  "mileage": 120000,
+  "fuelType": "BENSIN",
+  "gearbox": "MANUELL"
   }
-}
 
----
+
+###
 
 ### [LIST-9] Skapa annons utan token — 401 UNAUTHORIZED
 POST {{baseUrl}}/api/listings
 Content-Type: application/json
 
 {
-  "title": "Ingen token här",
+  "title": "Ingen token",
   "price": 50000
 }
 
----
+###
 
 ### [LIST-10] Skapa annons med ogiltig token — 401 UNAUTHORIZED
 POST {{baseUrl}}/api/listings
@@ -185,7 +175,7 @@ Authorization: Bearer {{invalidToken}}
   "price": 50000
 }
 
----
+###
 
 ### [LIST-11] Skapa annons med ogiltig body — 400 BAD REQUEST
 POST {{baseUrl}}/api/listings
@@ -197,23 +187,23 @@ Authorization: Bearer {{userToken}}
   "price": -1
 }
 
----
+###
 
-### [LIST-12] Uppdatera annons — 200 OK
+### [LIST-12] Uppdatera din egen annons — 200 OK
 PUT {{baseUrl}}/api/listings/1
 Content-Type: application/json
 Authorization: Bearer {{userToken}}
 
 {
   "title": "Uppdaterad titel",
-  "description": "Ny beskrivning",
+  "description": "Ny beskrivning efter uppdatering.",
   "price": 80000
 }
 
----
+###
 
 ### [LIST-13] Uppdatera annons som inte tillhör dig — 403 FORBIDDEN
-PUT {{baseUrl}}/api/listings/1
+PUT {{baseUrl}}/api/listings/2
 Content-Type: application/json
 Authorization: Bearer {{userToken}}
 
@@ -222,60 +212,62 @@ Authorization: Bearer {{userToken}}
   "price": 1
 }
 
----
+###
 
-### [LIST-14] Ta bort annons (sätter status REMOVED) — 200 OK
-DELETE {{baseUrl}}/api/listings/1
+### [LIST-14] Ta bort din egen annons (status → REMOVED) — 200 OK
+DELETE {{baseUrl}}/api/listings/32
 Authorization: Bearer {{userToken}}
 
----
+###
 
 ### [LIST-15] Ta bort annons utan token — 401 UNAUTHORIZED
 DELETE {{baseUrl}}/api/listings/1
 
----
+###
 
 ### [LIST-16] Hämta mina annonser — 200 OK
 GET {{baseUrl}}/api/listings/my-listings
 Authorization: Bearer {{userToken}}
 
----
+###
 
 ### [LIST-17] Hämta mina annonser utan token — 401 UNAUTHORIZED
 GET {{baseUrl}}/api/listings/my-listings
 
+###
+
 ###############################################################
-# ADMIN — Kräver ADMIN-roll
+# ADMIN — Kräver adminToken
 ###############################################################
 
 ### [ADMIN-1] Hämta alla annonser som admin — 200 OK
 GET {{baseUrl}}/api/admin/listings
 Authorization: Bearer {{adminToken}}
 
----
+###
 
 ### [ADMIN-2] Hämta alla annonser utan admin-roll — 403 FORBIDDEN
 GET {{baseUrl}}/api/admin/listings
 Authorization: Bearer {{userToken}}
 
----
+###
 
 ### [ADMIN-3] Hämta alla annonser utan token — 401 UNAUTHORIZED
 GET {{baseUrl}}/api/admin/listings
 
----
+###
 
 ### [ADMIN-4] Hämta alla användare som admin — 200 OK
 GET {{baseUrl}}/api/admin/users
 Authorization: Bearer {{adminToken}}
 
----
+###
 
 ### [ADMIN-5] Hämta alla användare utan admin-roll — 403 FORBIDDEN
 GET {{baseUrl}}/api/admin/users
 Authorization: Bearer {{userToken}}
 
----
+###
 
 ### [ADMIN-6] Uppdatera annonsstatus till SOLD — 200 OK
 PUT {{baseUrl}}/api/admin/listings/1/status
@@ -286,7 +278,7 @@ Authorization: Bearer {{adminToken}}
   "status": "SOLD"
 }
 
----
+###
 
 ### [ADMIN-7] Uppdatera annonsstatus till REMOVED — 200 OK
 PUT {{baseUrl}}/api/admin/listings/1/status
@@ -297,7 +289,7 @@ Authorization: Bearer {{adminToken}}
   "status": "REMOVED"
 }
 
----
+###
 
 ### [ADMIN-8] Uppdatera annonsstatus till ACTIVE — 200 OK
 PUT {{baseUrl}}/api/admin/listings/1/status
@@ -308,7 +300,7 @@ Authorization: Bearer {{adminToken}}
   "status": "ACTIVE"
 }
 
----
+###
 
 ### [ADMIN-9] Uppdatera med ogiltigt status — 400 BAD REQUEST
 PUT {{baseUrl}}/api/admin/listings/1/status
@@ -319,32 +311,34 @@ Authorization: Bearer {{adminToken}}
   "status": "OGILTIGT_STATUS"
 }
 
----
+###
 
 ### [ADMIN-10] Permanent ta bort annons som admin — 200 OK
 DELETE {{baseUrl}}/api/admin/listings/1
 Authorization: Bearer {{adminToken}}
 
----
+###
 
 ### [ADMIN-11] Permanent ta bort annons utan admin-roll — 403 FORBIDDEN
 DELETE {{baseUrl}}/api/admin/listings/1
 Authorization: Bearer {{userToken}}
 
----
+###
 
 ### [ADMIN-12] Ta bort användare som admin — 200 OK
 DELETE {{baseUrl}}/api/admin/users/2
 Authorization: Bearer {{adminToken}}
 
----
+###
 
 ### [ADMIN-13] Ta bort användare utan admin-roll — 403 FORBIDDEN
 DELETE {{baseUrl}}/api/admin/users/2
 Authorization: Bearer {{userToken}}
 
----
+###
 
 ### [ADMIN-14] Ta bort användare som inte finns — 404 NOT FOUND
 DELETE {{baseUrl}}/api/admin/users/99999
 Authorization: Bearer {{adminToken}}
+
+###

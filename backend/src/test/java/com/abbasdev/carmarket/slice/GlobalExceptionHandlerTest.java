@@ -118,4 +118,17 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.message").value("Unexpected error occurred"))
                 .andExpect(jsonPath("$.timestamp").exists());
     }
+
+    @Test
+    void illegalArgumentReturns400WithCorrectJsonFormat() throws Exception {
+        when(listingService.searchListings(null, null, null, null, null, "INVALID"))
+                .thenThrow(new IllegalArgumentException("No enum constant FuelType.INVALID"));
+
+        mockMvc.perform(get("/api/listings/search").param("fuelType", "INVALID"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("No enum constant FuelType.INVALID"))
+                .andExpect(jsonPath("$.timestamp").exists());
+    }
 }

@@ -15,6 +15,8 @@ import com.abbasdev.carmarket.model.User;
 import com.abbasdev.carmarket.repository.CarRepository;
 import com.abbasdev.carmarket.repository.ListingRepository;
 import com.abbasdev.carmarket.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +26,8 @@ import java.util.Locale;
 
 @Service
 public class ListingService {
+
+    private static final Logger log = LoggerFactory.getLogger(ListingService.class);
 
     private final ListingRepository listingRepository;
     private final UserRepository userRepository;
@@ -36,15 +40,23 @@ public class ListingService {
     }
 
     public List<ListingResponse> getAllListings() {
-        return listingRepository.findByStatus(Status.ACTIVE)
+        log.info("ListingService.getAllListings started");
+        List<ListingResponse> results = listingRepository.findByStatus(Status.ACTIVE)
                 .stream()
                 .map(ListingResponse::from)
                 .toList();
+        log.info("ListingService.getAllListings completed results={}", results.size());
+        return results;
     }
 
     public ListingResponse getListingById(Long id) {
+        log.info("ListingService.getListingById started listingId={}", id);
         Listing listing = listingRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Listing not found with id: " + id));
+                .orElseThrow(() -> {
+                    log.warn("ListingService.getListingById listing not found listingId={}", id);
+                    return new ResourceNotFoundException("Listing not found with id: " + id);
+                });
+        log.info("ListingService.getListingById completed listingId={}", id);
         return ListingResponse.from(listing);
     }
 
@@ -56,6 +68,8 @@ public class ListingService {
             Integer year,
             String fuelType
     ) {
+        log.info("ListingService.searchListings started brand={} model={} minPrice={} maxPrice={} year={} fuelType={}",
+                brand, model, minPrice, maxPrice, year, fuelType);
         Specification<Listing> spec = Specification.where((root, query, cb) -> cb.equal(root.get("status"), Status.ACTIVE));
 
         if (brand != null && !brand.isBlank()) {
@@ -80,24 +94,30 @@ public class ListingService {
             spec = spec.and((root, query, cb) -> cb.equal(root.get("car").get("fuelType"), parsed));
         }
 
-        return listingRepository.findAll(spec)
+        List<ListingResponse> results = listingRepository.findAll(spec)
                 .stream()
                 .map(ListingResponse::from)
                 .toList();
+        log.info("ListingService.searchListings completed results={}", results.size());
+        return results;
     }
 
     @Transactional
     public ListingResponse createListing(CreateListingRequest request, String username) {
+        log.info("ListingService.createListing started username={} title={} brand={} model={}", username, request.title(), request.brand(), request.model());
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + username));
+                .orElseThrow(() -> {
+                    log.warn("ListingService.createListing user not found username={}", username);
+                    return new ResourceNotFoundException("User not found: " + username);
+                });
 
         Car car = Car.builder()
                 .brand(request.brand())
                 .model(request.model())
                 .year(request.year())
                 .mileage(request.mileage())
-                .fuelType(parseFuelType(request.fuelType()))
-                .gearbox(parseGearbox(request.gearbox()))
+                .fuelType(request.fuelType())
+                .gearbox(request.gearbox())
                 .build();
         Car savedCar = carRepository.save(car);
 
@@ -111,65 +131,105 @@ public class ListingService {
                 .build();
 
         Listing saved = listingRepository.save(listing);
+        log.info("ListingService.createListing completed username={} listingId={}", username, saved.getId());
         return ListingResponse.from(saved);
     }
 
     @Transactional
     public ListingResponse updateListing(Long id, UpdateListingRequest request, String username) {
+        log.info("ListingService.updateListing started listingId={} username={} title={}", id, username, request.title());
         Listing listing = listingRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Listing not found with id: " + id));
+                .orElseThrow(() -> {
+                    log.warn("ListingService.updateListing listing not found listingId={}", id);
+                    return new ResourceNotFoundException("Listing not found with id: " + id);
+                });
         User actor = userRepository.findByUsername(username)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + username));
+                .orElseThrow(() -> {
+                    log.warn("ListingService.updateListing actor not found username={}", username);
+                    return new ResourceNotFoundException("User not found: " + username);
+                });
 
         boolean isOwner = listing.getUser().getUsername().equals(username);
         boolean isAdmin = actor.getRole() == Role.ADMIN;
         if (!isOwner && !isAdmin) {
+            log.warn("ListingService.updateListing forbidden listingId={} username={}", id, username);
             throw new UnauthorizedException("You are not allowed to update this listing");
         }
 
         listing.setTitle(request.title());
         listing.setDescription(request.description());
         listing.setPrice(request.price());
-        return ListingResponse.from(listingRepository.save(listing));
+        Listing saved = listingRepository.save(listing);
+        log.info("ListingService.updateListing completed listingId={} username={}", id, username);
+        return ListingResponse.from(saved);
     }
 
     @Transactional
     public void deleteListing(Long id, String username) {
+        log.info("ListingService.deleteListing started listingId={} username={}", id, username);
         Listing listing = listingRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Listing not found with id: " + id));
+                .orElseThrow(() -> {
+                    log.warn("ListingService.deleteListing listing not found listingId={}", id);
+                    return new ResourceNotFoundException("Listing not found with id: " + id);
+                });
         User actor = userRepository.findByUsername(username)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + username));
+                .orElseThrow(() -> {
+                    log.warn("ListingService.deleteListing actor not found username={}", username);
+                    return new ResourceNotFoundException("User not found: " + username);
+                });
 
         boolean isOwner = listing.getUser().getUsername().equals(username);
         boolean isAdmin = actor.getRole() == Role.ADMIN;
         if (!isOwner && !isAdmin) {
+            log.warn("ListingService.deleteListing forbidden listingId={} username={}", id, username);
             throw new UnauthorizedException("You are not allowed to delete this listing");
         }
 
         listing.setStatus(Status.REMOVED);
         listingRepository.save(listing);
+        log.info("ListingService.deleteListing completed listingId={} username={}", id, username);
     }
 
     public List<ListingResponse> getMyListings(String username) {
+        log.info("ListingService.getMyListings started username={}", username);
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + username));
-        return listingRepository.findByUserId(user.getId())
+                .orElseThrow(() -> {
+                    log.warn("ListingService.getMyListings user not found username={}", username);
+                    return new ResourceNotFoundException("User not found: " + username);
+                });
+        List<ListingResponse> results = listingRepository.findByUserId(user.getId())
                 .stream()
                 .map(ListingResponse::from)
                 .toList();
+        log.info("ListingService.getMyListings completed username={} results={}", username, results.size());
+        return results;
     }
 
     private FuelType parseFuelType(String value) {
         if (value == null || value.isBlank()) {
+            log.warn("ListingService.parseFuelType failed: empty value");
             throw new IllegalArgumentException("Fuel type is required");
         }
-        return FuelType.valueOf(value.trim().toUpperCase(Locale.ROOT));
+        String normalized = value.trim().toUpperCase(Locale.ROOT);
+        try {
+            return FuelType.valueOf(normalized);
+        } catch (IllegalArgumentException ex) {
+            log.warn("ListingService.parseFuelType invalid value={}", normalized);
+            throw ex;
+        }
     }
 
     private Gearbox parseGearbox(String value) {
         if (value == null || value.isBlank()) {
+            log.warn("ListingService.parseGearbox failed: empty value");
             throw new IllegalArgumentException("Gearbox is required");
         }
-        return Gearbox.valueOf(value.trim().toUpperCase(Locale.ROOT));
+        String normalized = value.trim().toUpperCase(Locale.ROOT);
+        try {
+            return Gearbox.valueOf(normalized);
+        } catch (IllegalArgumentException ex) {
+            log.warn("ListingService.parseGearbox invalid value={}", normalized);
+            throw ex;
+        }
     }
 }
