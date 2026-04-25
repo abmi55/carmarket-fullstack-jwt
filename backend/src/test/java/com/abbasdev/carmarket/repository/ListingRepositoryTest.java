@@ -15,6 +15,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -108,11 +109,13 @@ class ListingRepositoryTest {
     }
 
     private void persistListing(User user, String brand, FuelType fuelType, int year, int price, Status status) {
+        String registrationNumber = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         Car car = Car.builder()
                 .brand(brand)
                 .model("Model-" + brand)
                 .year(year)
                 .mileage(10000)
+                .registrationNumber(registrationNumber)
                 .fuelType(fuelType)
                 .gearbox(Gearbox.AUTOMAT)
                 .color("Blue")

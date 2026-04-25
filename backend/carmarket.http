@@ -147,6 +147,7 @@ Authorization: Bearer {{userToken}}
   "model": "Avensis",
   "year": 2014,
   "mileage": 120000,
+  "registrationNumber": "ABC 123",
   "fuelType": "BENSIN",
   "gearbox": "MANUELL"
   }
@@ -215,7 +216,7 @@ Authorization: Bearer {{userToken}}
 ###
 
 ### [LIST-14] Ta bort din egen annons (status → REMOVED) — 200 OK
-DELETE {{baseUrl}}/api/listings/32
+DELETE {{baseUrl}}/api/listings/33
 Authorization: Bearer {{userToken}}
 
 ###

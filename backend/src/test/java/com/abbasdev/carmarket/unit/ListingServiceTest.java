@@ -2,6 +2,7 @@ package com.abbasdev.carmarket.unit;
 
 import com.abbasdev.carmarket.dto.request.CreateListingRequest;
 import com.abbasdev.carmarket.dto.request.UpdateListingRequest;
+import com.abbasdev.carmarket.exception.DuplicateRegistrationNumberException;
 import com.abbasdev.carmarket.exception.ResourceNotFoundException;
 import com.abbasdev.carmarket.exception.UnauthorizedException;
 import com.abbasdev.carmarket.model.Car;
@@ -28,6 +29,8 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -90,11 +93,12 @@ class ListingServiceTest {
                 .build();
 
         when(userRepository.findByUsername("owner")).thenReturn(Optional.of(user));
+        when(listingRepository.existsByRegistrationNumberAndListingActive(anyString())).thenReturn(false);
         when(carRepository.save(any(Car.class))).thenReturn(savedCar);
         when(listingRepository.save(any(Listing.class))).thenReturn(savedListing);
 
         CreateListingRequest request = new CreateListingRequest(
-                "Nice car", "desc", 150000, "Volvo", "V70", 2019, 10000, FuelType.DIESEL, Gearbox.AUTOMAT
+                "Nice car", "desc", 150000, "Volvo", "V70", 2019, 10000, "ABC 123", FuelType.DIESEL, Gearbox.AUTOMAT
         );
 
         var response = listingService.createListing(request, "owner");
@@ -102,6 +106,21 @@ class ListingServiceTest {
         assertEquals(6L, response.id());
         assertEquals("owner", response.username());
         assertEquals("Volvo", response.brand());
+    }
+
+    @Test
+    void createListingThrowsConflictWhenRegistrationNumberAlreadyExists() {
+        User user = user("owner", Role.USER);
+        when(userRepository.findByUsername("owner")).thenReturn(Optional.of(user));
+        when(listingRepository.existsByRegistrationNumberAndListingActive("ABC 123")).thenReturn(true);
+
+        CreateListingRequest request = new CreateListingRequest(
+                "Nice car", "desc", 150000, "Volvo", "V70", 2019, 10000, "abc123", FuelType.DIESEL, Gearbox.AUTOMAT
+        );
+
+        assertThrows(DuplicateRegistrationNumberException.class, () -> listingService.createListing(request, "owner"));
+        verify(carRepository, never()).save(any(Car.class));
+        verify(listingRepository, never()).save(any(Listing.class));
     }
 
     @Test
@@ -120,12 +139,12 @@ class ListingServiceTest {
         User actor = user("owner", Role.USER);
         when(listingRepository.findById(11L)).thenReturn(Optional.of(listing));
         when(userRepository.findByUsername("owner")).thenReturn(Optional.of(actor));
-        when(listingRepository.save(any(Listing.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(listingRepository.saveAndFlush(any(Listing.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         listingService.deleteListing(11L, "owner");
 
         ArgumentCaptor<Listing> captor = ArgumentCaptor.forClass(Listing.class);
-        verify(listingRepository).save(captor.capture());
+        verify(listingRepository).saveAndFlush(captor.capture());
         assertEquals(Status.REMOVED, captor.getValue().getStatus());
     }
 

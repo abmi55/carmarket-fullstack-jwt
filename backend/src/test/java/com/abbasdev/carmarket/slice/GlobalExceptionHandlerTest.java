@@ -2,6 +2,7 @@ package com.abbasdev.carmarket.slice;
 
 import com.abbasdev.carmarket.controller.AuthController;
 import com.abbasdev.carmarket.controller.ListingController;
+import com.abbasdev.carmarket.exception.DuplicateRegistrationNumberException;
 import com.abbasdev.carmarket.exception.ResourceNotFoundException;
 import com.abbasdev.carmarket.exception.UnauthorizedException;
 import com.abbasdev.carmarket.exception.UsernameAlreadyExistsException;
@@ -98,7 +99,7 @@ class GlobalExceptionHandlerTest {
         mockMvc.perform(post("/api/listings")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"title":"","description":"desc","price":0,"brand":"","model":"","year":1800,"mileage":-1,"fuelType":"DIESEL","gearbox":"AUTOMAT"}
+                                {"title":"","description":"desc","price":0,"brand":"","model":"","year":1800,"mileage":-1,"registrationNumber":"ABC 123","fuelType":"DIESEL","gearbox":"AUTOMAT"}
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
@@ -129,6 +130,24 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.error").value("Bad Request"))
                 .andExpect(jsonPath("$.message").value("No enum constant FuelType.INVALID"))
+                .andExpect(jsonPath("$.timestamp").exists());
+    }
+
+    @Test
+    @WithMockUser(username = "user", roles = "USER")
+    void duplicateRegistrationNumberReturns409WithCorrectJsonFormat() throws Exception {
+        when(listingService.createListing(any(), any()))
+                .thenThrow(new DuplicateRegistrationNumberException("Car with registration number ABC 123 already exists"));
+
+        mockMvc.perform(post("/api/listings")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Test","description":"desc","price":100000,"brand":"Volvo","model":"V70","year":2019,"mileage":10000,"registrationNumber":"ABC 123","fuelType":"DIESEL","gearbox":"AUTOMAT"}
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.error").value("Conflict"))
+                .andExpect(jsonPath("$.message").value("Car with registration number ABC 123 already exists"))
                 .andExpect(jsonPath("$.timestamp").exists());
     }
 }

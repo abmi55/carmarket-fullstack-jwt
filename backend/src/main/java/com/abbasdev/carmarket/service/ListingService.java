@@ -3,6 +3,7 @@ package com.abbasdev.carmarket.service;
 import com.abbasdev.carmarket.dto.request.CreateListingRequest;
 import com.abbasdev.carmarket.dto.request.UpdateListingRequest;
 import com.abbasdev.carmarket.dto.response.ListingResponse;
+import com.abbasdev.carmarket.exception.DuplicateRegistrationNumberException;
 import com.abbasdev.carmarket.exception.ResourceNotFoundException;
 import com.abbasdev.carmarket.exception.UnauthorizedException;
 import com.abbasdev.carmarket.model.Car;
@@ -17,6 +18,7 @@ import com.abbasdev.carmarket.repository.ListingRepository;
 import com.abbasdev.carmarket.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -110,16 +112,30 @@ public class ListingService {
                     log.warn("ListingService.createListing user not found username={}", username);
                     return new ResourceNotFoundException("User not found: " + username);
                 });
+        String normalizedRegistrationNumber = normalizeRegistrationNumber(request.registrationNumber());
+        if (listingRepository.existsByRegistrationNumberAndListingActive(normalizedRegistrationNumber)) {
+            log.warn("ListingService.createListing duplicate registration number username={} registrationNumber={}",
+                    username, normalizedRegistrationNumber);
+            throw new DuplicateRegistrationNumberException(duplicateRegistrationMessage(normalizedRegistrationNumber));
+        }
 
         Car car = Car.builder()
                 .brand(request.brand())
                 .model(request.model())
                 .year(request.year())
                 .mileage(request.mileage())
+                .registrationNumber(normalizedRegistrationNumber)
                 .fuelType(request.fuelType())
                 .gearbox(request.gearbox())
                 .build();
-        Car savedCar = carRepository.save(car);
+        Car savedCar;
+        try {
+            savedCar = carRepository.save(car);
+        } catch (DataIntegrityViolationException ex) {
+            log.warn("ListingService.createListing duplicate registration number on save username={} registrationNumber={}",
+                    username, normalizedRegistrationNumber);
+            throw new DuplicateRegistrationNumberException(duplicateRegistrationMessage(normalizedRegistrationNumber));
+        }
 
         Listing listing = Listing.builder()
                 .title(request.title())
@@ -185,8 +201,14 @@ public class ListingService {
             throw new UnauthorizedException("You are not allowed to delete this listing");
         }
 
+        Car car = listing.getCar();
         listing.setStatus(Status.REMOVED);
-        listingRepository.save(listing);
+        listing.setCar(null);
+        listingRepository.saveAndFlush(listing); // flush först så FK-constrainten frigörs
+        if (car != null) {
+            carRepository.deleteById(car.getId());
+        }
+
         log.info("ListingService.deleteListing completed listingId={} username={}", id, username);
     }
 
@@ -231,5 +253,17 @@ public class ListingService {
             log.warn("ListingService.parseGearbox invalid value={}", normalized);
             throw ex;
         }
+    }
+
+    private String normalizeRegistrationNumber(String registrationNumber) {
+        String compact = registrationNumber.replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
+        if (compact.length() == 6) {
+            return compact.substring(0, 3) + " " + compact.substring(3);
+        }
+        return compact;
+    }
+
+    private String duplicateRegistrationMessage(String registrationNumber) {
+        return String.format("Car with registration number %s already exists", registrationNumber);
     }
 }

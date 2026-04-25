@@ -54,6 +54,17 @@ class EntityLayerTests {
     }
 
     @Test
+    void carEntityHasUniqueRegistrationNumberColumn() throws NoSuchFieldException {
+        Field registrationNumberField = Car.class.getDeclaredField("registrationNumber");
+        Column column = registrationNumberField.getAnnotation(Column.class);
+
+        assertNotNull(column);
+        assertEquals("registration_number", column.name());
+        assertTrue(column.unique());
+        assertTrue(!column.nullable());
+    }
+
+    @Test
     void listingEntityHasRequiredRelationsAndTimestamps() throws NoSuchFieldException {
         Field userField = Listing.class.getDeclaredField("user");
         Field carField = Listing.class.getDeclaredField("car");

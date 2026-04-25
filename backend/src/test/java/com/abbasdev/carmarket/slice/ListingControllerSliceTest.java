@@ -57,7 +57,7 @@ class ListingControllerSliceTest {
     void postListingWithoutTokenReturnsUnauthorized() throws Exception {
         mockMvc.perform(post("/api/listings")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"t\",\"description\":\"d\",\"price\":100000,\"brand\":\"Volvo\",\"model\":\"V70\",\"year\":2019,\"mileage\":10000,\"fuelType\":\"DIESEL\",\"gearbox\":\"AUTOMAT\"}"))
+                        .content("{\"title\":\"t\",\"description\":\"d\",\"price\":100000,\"brand\":\"Volvo\",\"model\":\"V70\",\"year\":2019,\"mileage\":10000,\"registrationNumber\":\"ABC 123\",\"fuelType\":\"DIESEL\",\"gearbox\":\"AUTOMAT\"}"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -69,7 +69,7 @@ class ListingControllerSliceTest {
 
         mockMvc.perform(post("/api/listings")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"t\",\"description\":\"d\",\"price\":100000,\"brand\":\"Volvo\",\"model\":\"V70\",\"year\":2019,\"mileage\":10000,\"fuelType\":\"DIESEL\",\"gearbox\":\"AUTOMAT\"}"))
+                        .content("{\"title\":\"t\",\"description\":\"d\",\"price\":100000,\"brand\":\"Volvo\",\"model\":\"V70\",\"year\":2019,\"mileage\":10000,\"registrationNumber\":\"ABC 123\",\"fuelType\":\"DIESEL\",\"gearbox\":\"AUTOMAT\"}"))
                 .andExpect(status().isCreated());
     }
 

@@ -31,6 +31,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -66,7 +67,7 @@ class ListingIntegrationTest {
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"title":"Volvo V70","description":"Clean car","price":180000,"brand":"Volvo","model":"V70","year":2019,"mileage":100000,"fuelType":"DIESEL","gearbox":"AUTOMAT"}
+                                {"title":"Volvo V70","description":"Clean car","price":180000,"brand":"Volvo","model":"V70","year":2019,"mileage":100000,"registrationNumber":"ABC 123","fuelType":"DIESEL","gearbox":"AUTOMAT"}
                                 """))
                 .andExpect(status().isCreated());
 
@@ -82,9 +83,9 @@ class ListingIntegrationTest {
         registerUser("anna", "anna@example.com", "secret123");
         String token = loginAndGetToken("anna", "secret123");
 
-        createListing(token, "Volvo V70", "Volvo", "V70", 2019, 180000, 100000, FuelType.DIESEL, Gearbox.AUTOMAT);
-        createListing(token, "Toyota Avensis", "Toyota", "Avensis", 2021, 220000, 50000, FuelType.HYBRID, Gearbox.AUTOMAT);
-        createListing(token, "Toyota Corolla", "Toyota", "Corolla", 2021, 150000, 40000, FuelType.HYBRID, Gearbox.MANUELL);
+        createListing(token, "Volvo V70", "Volvo", "V70", 2019, 180000, 100000, "ABC 123", FuelType.DIESEL, Gearbox.AUTOMAT);
+        createListing(token, "Toyota Avensis", "Toyota", "Avensis", 2021, 220000, 50000, "DEF 456", FuelType.HYBRID, Gearbox.AUTOMAT);
+        createListing(token, "Toyota Corolla", "Toyota", "Corolla", 2021, 150000, 40000, "GHI 789", FuelType.HYBRID, Gearbox.MANUELL);
 
         String body = mockMvc.perform(get("/api/listings/search")
                         .param("brand", "Toyota")
@@ -103,7 +104,7 @@ class ListingIntegrationTest {
     void adminDeleteUserVerifyListingsAlsoHandled() throws Exception {
         registerUser("anna", "anna@example.com", "secret123");
         String userToken = loginAndGetToken("anna", "secret123");
-        createListing(userToken, "Volvo V70", "Volvo", "V70", 2019, 180000, 100000, FuelType.DIESEL, Gearbox.AUTOMAT);
+        createListing(userToken, "Volvo V70", "Volvo", "V70", 2019, 180000, 100000, "JKL 111", FuelType.DIESEL, Gearbox.AUTOMAT);
 
         User admin = User.builder()
                 .username("admin")
@@ -127,7 +128,7 @@ class ListingIntegrationTest {
     void updateListingAsOtherUserReturns403() throws Exception {
         registerUser("anna", "anna@example.com", "secret123");
         String ownerToken = loginAndGetToken("anna", "secret123");
-        createListing(ownerToken, "Volvo V70", "Volvo", "V70", 2019, 180000, 100000, FuelType.DIESEL, Gearbox.AUTOMAT);
+        createListing(ownerToken, "Volvo V70", "Volvo", "V70", 2019, 180000, 100000, "MNO 222", FuelType.DIESEL, Gearbox.AUTOMAT);
         Listing listing = listingRepository.findAll().get(0);
 
         registerUser("bob", "bob@example.com", "secret123");
@@ -162,9 +163,26 @@ class ListingIntegrationTest {
                         .header("Authorization", "Bearer invalid.jwt.token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"title":"Volvo V70","description":"Clean car","price":180000,"brand":"Volvo","model":"V70","year":2019,"mileage":100000,"fuelType":"DIESEL","gearbox":"AUTOMAT"}
+                                {"title":"Volvo V70","description":"Clean car","price":180000,"brand":"Volvo","model":"V70","year":2019,"mileage":100000,"registrationNumber":"PQR 333","fuelType":"DIESEL","gearbox":"AUTOMAT"}
                                 """))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void createListingWithDuplicateRegistrationNumberReturns409() throws Exception {
+        registerUser("anna", "anna@example.com", "secret123");
+        String token = loginAndGetToken("anna", "secret123");
+
+        createListing(token, "Volvo V70", "Volvo", "V70", 2019, 180000, 100000, "STU 444", FuelType.DIESEL, Gearbox.AUTOMAT);
+
+        mockMvc.perform(post("/api/listings")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Annan annons","description":"desc","price":190000,"brand":"Volvo","model":"XC60","year":2020,"mileage":90000,"registrationNumber":"stu444","fuelType":"DIESEL","gearbox":"AUTOMAT"}
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Car with registration number STU 444 already exists"));
     }
 
     private void registerUser(String username, String email, String password) throws Exception {
@@ -197,6 +215,7 @@ class ListingIntegrationTest {
             int year,
             int price,
             int mileage,
+            String registrationNumber,
             FuelType fuelType,
             Gearbox gearbox
     ) throws Exception {
@@ -204,8 +223,8 @@ class ListingIntegrationTest {
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"title":"%s","description":"desc","price":%d,"brand":"%s","model":"%s","year":%d,"mileage":%d,"fuelType":"%s","gearbox":"%s"}
-                                """.formatted(title, price, brand, model, year, mileage, fuelType.name(), gearbox.name())))
+                                {"title":"%s","description":"desc","price":%d,"brand":"%s","model":"%s","year":%d,"mileage":%d,"registrationNumber":"%s","fuelType":"%s","gearbox":"%s"}
+                                """.formatted(title, price, brand, model, year, mileage, registrationNumber, fuelType.name(), gearbox.name())))
                 .andExpect(status().isCreated());
     }
 
