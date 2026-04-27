@@ -1,32 +1,36 @@
 # Car Market
 
-![CI](https://github.com/DITT-NAMN/REPO/actions/workflows/ci.yml/badge.svg)
-
-Car Market är ett Spring Boot-baserat backendprojekt för bilannonser. Tjänsten stödjer registrering, inloggning med JWT, skapande och hantering av annonser samt administratörsfunktioner för användare och annonser.
+Car Market är ett fullstack-projekt för bilannonser med Spring Boot backend, React frontend och MySQL databas.
 
 ## Förutsättningar
 
 - Java 21
 - Maven
 - Docker
-- MySQL 8
+- Node.js
 
 ## Kom igång
 
-1. Klona repot.
-2. Starta MySQL i Docker:
+1. Klona repot
+2. Kopiera `.env.example` till `.env` och fyll i dina värden
+3. Starta MySQL med Docker Compose:
 ```bash
-docker run --name datalagring-mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=password -d mysql:latest
+docker-compose up -d
 ```
-3. Skapa databasen:
+4. Starta backend:
 ```bash
-docker exec -it datalagring-mysql mysql -uroot -ppassword -e "CREATE DATABASE IF NOT EXISTS carmarket;"
-```
-4. Skapa en `.env`-fil baserad på `.env.example`.
-5. Starta applikationen:
-```bash
+cd backend
 mvn spring-boot:run
 ```
+5. Starta frontend:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend körs på `http://localhost:5173`  
+Backend körs på `http://localhost:8080`
 
 ## Miljövariabler
 
@@ -40,7 +44,7 @@ mvn spring-boot:run
 | `SERVER_PORT` | Port som backend kör på |
 | `ALLOWED_ORIGIN` | Tillåten CORS-origin, till exempel frontendens adress |
 
-`application.properties` ska bara referera till dessa variabler. Faktiska värden ska ligga i `.env` och ska inte committas.
+`application.properties` refererar endast till dessa variabler. Faktiska värden ska ligga i `.env` och ska inte committas.
 
 ## API-dokumentation
 
