@@ -59,7 +59,7 @@ class AdminControllerSliceTest {
     @WithMockUser(roles = "ADMIN")
     void getAdminListingsAsAdminReturnsOk() throws Exception {
         when(adminService.getAllListingsAdmin()).thenReturn(List.of(
-                new ListingResponse(1L, "t", "d", 100, "ACTIVE", "admin", "Volvo", "V70", 2018)
+                new ListingResponse(1L, "t", "d", 100, "ACTIVE", "admin", "Volvo", "V70", 2018, 10000)
         ));
 
         mockMvc.perform(get("/api/admin/listings"))
@@ -86,7 +86,7 @@ class AdminControllerSliceTest {
     @WithMockUser(roles = "ADMIN")
     void updateListingStatusAsAdminReturnsOk() throws Exception {
         when(adminService.updateListingStatus(eq(1L), any(Status.class)))
-                .thenReturn(new ListingResponse(1L, "t", "d", 100, "SOLD", "admin", "Volvo", "V70", 2018));
+                .thenReturn(new ListingResponse(1L, "t", "d", 100, "SOLD", "admin", "Volvo", "V70", 2018, 10000));
 
         mockMvc.perform(put("/api/admin/listings/1/status")
                         .contentType(MediaType.APPLICATION_JSON)

@@ -11,7 +11,8 @@ public record ListingResponse(
         String username,
         String brand,
         String model,
-        int year
+        int year,
+        Integer mileage
 ) {
     public static ListingResponse from(Listing listing) {
         return new ListingResponse(
@@ -23,7 +24,8 @@ public record ListingResponse(
                 listing.getUser().getUsername(),
                 listing.getCar().getBrand(),
                 listing.getCar().getModel(),
-                listing.getCar().getYear()
+                listing.getCar().getYear(),
+                listing.getCar().getMileage()
         );
     }
 }

@@ -1,36 +1,87 @@
-# Projekt - Individuell uppgift 1: DevOps
+# Car Market
+
+![CI](https://github.com/DITT-NAMN/REPO/actions/workflows/ci.yml/badge.svg)
+
+Car Market är ett Spring Boot-baserat backendprojekt för bilannonser. Tjänsten stödjer registrering, inloggning med JWT, skapande och hantering av annonser samt administratörsfunktioner för användare och annonser.
 
 ## Förutsättningar
 
-- Java Development Kit (Amazon Corretto) 21 LTS
-- Maven (för att bygga och köra projektet)
-- Git (för att hantera versionshantering)
-- SpringBoot
+- Java 21
+- Maven
+- Docker
+- MySQL 8
 
-## Kravspecifikation
+## Kom igång
 
-För att projektet ska bli godkänt ska följande krav i filen [requirements.md](requirements.md)
-vara uppfyllda.
+1. Klona repot.
+2. Starta MySQL i Docker:
+```bash
+docker run --name datalagring-mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=password -d mysql:latest
+```
+3. Skapa databasen:
+```bash
+docker exec -it datalagring-mysql mysql -uroot -ppassword -e "CREATE DATABASE IF NOT EXISTS carmarket;"
+```
+4. Skapa en `.env`-fil baserad på `.env.example`.
+5. Starta applikationen:
+```bash
+mvn spring-boot:run
+```
 
-## Rättning
+## Miljövariabler
 
-- Ni ska lämna in en inlämningsrapport i en markdown fil som
-  heter [`personal_reflections.md`](documentation/personal_reflections.md) i mappen `documentation`.
+| Variabel | Beskrivning |
+|---|---|
+| `SPRING_DATASOURCE_URL` | JDBC-URL till databasen |
+| `SPRING_DATASOURCE_USERNAME` | Databasens användarnamn |
+| `SPRING_DATASOURCE_PASSWORD` | Databasens lösenord |
+| `JWT_SECRET` | Hemlig nyckel för signering av JWT |
+| `JWT_EXPIRATION` | Tokenlivstid i millisekunder |
+| `SERVER_PORT` | Port som backend kör på |
+| `ALLOWED_ORIGIN` | Tillåten CORS-origin, till exempel frontendens adress |
 
-## Betyg
+`application.properties` ska bara referera till dessa variabler. Faktiska värden ska ligga i `.env` och ska inte committas.
 
-Sträcker sig från IG till VG.
+## API-dokumentation
 
-## Sista inlämningstid
+### Auth `/api/auth`
 
-Hålltider finns på Learnpoint.
+| Method | Path | Auth | Beskrivning |
+|---|---|---|---|
+| POST | `/register` | Nej | Registrera ny användare |
+| POST | `/login` | Nej | Logga in och få JWT |
 
-- Ni kan göra färdigt er uppgift efter deadline men ni hamnar sist i prioritering med att rättas.
-- Om ni inte lämnar in något alls får ni IG på er inlämning.
-- Inlämningar ska forkas från huvudprojektet.
+### Listings `/api/listings`
 
-## Frågor
+| Method | Path | Auth | Beskrivning |
+|---|---|---|---|
+| GET | `/` | Nej | Hämta alla aktiva annonser |
+| GET | `/{id}` | Nej | Hämta en annons |
+| GET | `/search` | Nej | Filtrera annonser |
+| POST | `/` | USER/ADMIN | Skapa annons |
+| PUT | `/{id}` | Ägare/ADMIN | Uppdatera annons |
+| DELETE | `/{id}` | Ägare/ADMIN | Sätt annons som REMOVED |
+| GET | `/my-listings` | USER/ADMIN | Hämta inloggad användares annonser |
 
-Återkom till utbildaren via Teams.
+### Admin `/api/admin`
 
-_OBS! Är det frågor som fler än du själv har nytta av att få svar på, använd er av kanaler för frågor och svar._
+| Method | Path | Auth | Beskrivning |
+|---|---|---|---|
+| GET | `/listings` | ADMIN | Lista alla annonser, inklusive REMOVED |
+| DELETE | `/listings/{id}` | ADMIN | Ta bort annons permanent |
+| GET | `/users` | ADMIN | Lista alla användare |
+| DELETE | `/users/{id}` | ADMIN | Ta bort användare |
+| PUT | `/listings/{id}/status` | ADMIN | Ändra annonsstatus |
+
+## Tester
+
+Kör alla tester med:
+
+```bash
+mvn test
+```
+
+## CI/CD
+
+Projektet använder GitHub Actions för att köra testsviten i CI. Workflow-filen ligger i `.github/workflows/ci.yml` och körs på varje `push` och `pull_request`.
+

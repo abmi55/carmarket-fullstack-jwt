@@ -46,7 +46,7 @@ class ListingControllerSliceTest {
     @Test
     void getListingsReturnsOkForPublicEndpoint() throws Exception {
         when(listingService.getAllListings()).thenReturn(List.of(
-                new ListingResponse(1L, "t", "d", 100000, "ACTIVE", "owner", "Volvo", "V70", 2019)
+                new ListingResponse(1L, "t", "d", 100000, "ACTIVE", "owner", "Volvo", "V70", 2019, 10000)
         ));
 
         mockMvc.perform(get("/api/listings"))
@@ -65,7 +65,7 @@ class ListingControllerSliceTest {
     @WithMockUser(username = "owner", roles = "USER")
     void postListingWithMockUserReturnsCreated() throws Exception {
         when(listingService.createListing(any(), eq("owner")))
-                .thenReturn(new ListingResponse(1L, "t", "d", 100000, "ACTIVE", "owner", "Volvo", "V70", 2019));
+                .thenReturn(new ListingResponse(1L, "t", "d", 100000, "ACTIVE", "owner", "Volvo", "V70", 2019, 10000));
 
         mockMvc.perform(post("/api/listings")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -94,7 +94,7 @@ class ListingControllerSliceTest {
     @Test
     void getSearchWithFilterReturnsOk() throws Exception {
         when(listingService.searchListings("Volvo", null, null, null, null, null))
-                .thenReturn(List.of(new ListingResponse(1L, "t", "d", 100000, "ACTIVE", "owner", "Volvo", "V70", 2019)));
+                .thenReturn(List.of(new ListingResponse(1L, "t", "d", 100000, "ACTIVE", "owner", "Volvo", "V70", 2019, 5000)));
 
         mockMvc.perform(get("/api/listings/search").param("brand", "Volvo"))
                 .andExpect(status().isOk());

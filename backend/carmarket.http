@@ -1,8 +1,8 @@
 ### Car Market API — Request Collection
 
 @baseUrl = http://localhost:8080
-@adminToken =eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsInJvbGUiOiJBRE1JTiIsImlhdCI6MTc3NzEyNzI2NzQ0MSwiZXhwIjoxNzc3MTM4MDY3NDQxfQ.izv7xjUfRFSyh9oL-Fi50NNvYPUTblw4X0lkOYSN0BY
-@userToken =eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJqb2huZG9lIiwicm9sZSI6IlVTRVIiLCJpYXQiOjE3NzcxMjc0ODU1NDIsImV4cCI6MTc3NzEzODI4NTU0Mn0.PjVKvDt2doQOiicsi29jku4YR_tj-mOu0wgBKHlZJ-U
+@adminToken =eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsInJvbGUiOiJBRE1JTiIsImlhdCI6MTc3NzMxMDY1NzU0OCwiZXhwIjoxNzc3MzIxNDU3NTQ4fQ.FeiGfmI2XW9obLDT5dS6J5XeY9Men6zeB_ViwKolWhA
+@userToken =eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJqb2huZG9lIiwicm9sZSI6IlVTRVIiLCJpYXQiOjE3NzczMTEyNzM3OTIsImV4cCI6MTc3NzMyMjA3Mzc5Mn0.f_AQAo_7n22rbPfDt5idLxfjkINsX9nTTAa5sevsXrM
 @invalidToken = eyJhbGciOiJIUzI1NiJ9.invalid.signature
 
 ###############################################################
@@ -272,7 +272,7 @@ Authorization: Bearer {{userToken}}
 ###
 
 ### [ADMIN-6] Uppdatera annonsstatus till SOLD — 200 OK
-PUT {{baseUrl}}/api/admin/listings/1/status
+PUT {{baseUrl}}/api/admin/listings/2/status
 Content-Type: application/json
 Authorization: Bearer {{adminToken}}
 
@@ -283,7 +283,7 @@ Authorization: Bearer {{adminToken}}
 ###
 
 ### [ADMIN-7] Uppdatera annonsstatus till REMOVED — 200 OK
-PUT {{baseUrl}}/api/admin/listings/1/status
+PUT {{baseUrl}}/api/admin/listings/2/status
 Content-Type: application/json
 Authorization: Bearer {{adminToken}}
 
@@ -294,7 +294,7 @@ Authorization: Bearer {{adminToken}}
 ###
 
 ### [ADMIN-8] Uppdatera annonsstatus till ACTIVE — 200 OK
-PUT {{baseUrl}}/api/admin/listings/1/status
+PUT {{baseUrl}}/api/admin/listings/2/status
 Content-Type: application/json
 Authorization: Bearer {{adminToken}}
 
@@ -316,7 +316,7 @@ Authorization: Bearer {{adminToken}}
 ###
 
 ### [ADMIN-10] Permanent ta bort annons som admin — 200 OK
-DELETE {{baseUrl}}/api/admin/listings/1
+DELETE {{baseUrl}}/api/admin/listings/2
 Authorization: Bearer {{adminToken}}
 
 ###
