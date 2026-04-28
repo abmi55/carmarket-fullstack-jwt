@@ -1,0 +1,72 @@
+﻿.linkCard {
+  text-decoration: none;
+  color: inherit;
+}
+
+.card {
+  background: #ffffff;
+  color: #111111;
+  border: 1px solid #e2e2e2;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+  transform: scale(1.015);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.15);
+}
+
+.imageWrap {
+  height: 170px;
+  background: linear-gradient(135deg, #f2f2f2, #e5e5e5);
+  display: grid;
+  place-items: center;
+}
+
+.icon {
+  width: 72px;
+  height: 72px;
+  filter: brightness(0) invert(0.08);
+}
+
+.body {
+  padding: 14px 14px 16px;
+}
+
+.body h3 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.year {
+  margin: 8px 0 0;
+  font-size: 18px;
+  color: #444444;
+}
+
+.price {
+  margin: 10px 0 0;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.status {
+  margin-top: 12px;
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.active {
+  background: #e4f7e8;
+  color: #1f7a30;
+}
+
+.sold,
+.removed {
+  background: #ededed;
+  color: #565656;
+}

@@ -1,0 +1,36 @@
+﻿.app-shell {
+  min-height: 100vh;
+}
+
+.app-top-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+}
+
+.app-route-content {
+  padding-top: 44px;
+}
+
+.app-shell--blurred .app-route-content {
+  filter: blur(4px);
+}
+
+.app-user-overlay {
+  position: fixed;
+  inset: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(3px);
+  z-index: 30;
+}
+
+.app-user-card-wrap {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 31;
+}

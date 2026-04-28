@@ -1,7 +1,6 @@
 services:
   mysql:
     image: mysql:latest
-    container_name: datalagring-mysql
     ports:
       - "3306:3306"
     environment:
@@ -9,28 +8,6 @@ services:
       MYSQL_DATABASE: carmarket
     volumes:
       - mysql-data:/var/lib/mysql
-
-  backend:
-    build: ./backend
-    container_name: carmarket-backend
-    ports:
-      - "8080:8080"
-    environment:
-      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL}
-      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
-      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
-      JWT_SECRET: ${JWT_SECRET}
-      JWT_EXPIRATION: ${JWT_EXPIRATION}
-    depends_on:
-      - mysql
-
-  frontend:
-    build: ./frontend
-    container_name: carmarket-frontend
-    ports:
-      - "80:80"
-    depends_on:
-      - backend
 
 volumes:
   mysql-data:
