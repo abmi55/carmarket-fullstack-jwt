@@ -2,7 +2,7 @@
 
 @baseUrl = http://localhost:8080
 @adminToken =eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsInJvbGUiOiJBRE1JTiIsImlhdCI6MTc3NzMxMDY1NzU0OCwiZXhwIjoxNzc3MzIxNDU3NTQ4fQ.FeiGfmI2XW9obLDT5dS6J5XeY9Men6zeB_ViwKolWhA
-@userToken =eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJqb2huZG9lIiwicm9sZSI6IlVTRVIiLCJpYXQiOjE3NzczMTEyNzM3OTIsImV4cCI6MTc3NzMyMjA3Mzc5Mn0.f_AQAo_7n22rbPfDt5idLxfjkINsX9nTTAa5sevsXrM
+@userToken =eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJBYmJhcyIsInJvbGUiOiJVU0VSIiwiaWF0IjoxNzc3NDgxMDQyMzk5LCJleHAiOjE3Nzc0OTE4NDIzOTl9.blyBc7kCTMyHfsMWfHonijtQwopuOuixadBx1L5JOWA
 @invalidToken = eyJhbGciOiJIUzI1NiJ9.invalid.signature
 
 ###############################################################
@@ -14,8 +14,8 @@ POST {{baseUrl}}/api/auth/register
 Content-Type: application/json
 
 {
-  "username": "johndoe",
-  "email": "johndoe@example.com",
+  "username": "Abbas",
+  "email": "abbas@example.se",
   "password": "password123"
 }
 
@@ -102,7 +102,7 @@ GET {{baseUrl}}/api/listings
 ###
 
 ### [LIST-2] Hämta annons med ID — 200 OK
-GET {{baseUrl}}/api/listings/1
+GET {{baseUrl}}/api/listings/4
 
 ###
 
