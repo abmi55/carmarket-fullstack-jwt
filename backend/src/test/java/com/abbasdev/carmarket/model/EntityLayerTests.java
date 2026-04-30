@@ -68,6 +68,7 @@ class EntityLayerTests {
     void listingEntityHasRequiredRelationsAndTimestamps() throws NoSuchFieldException {
         Field userField = Listing.class.getDeclaredField("user");
         Field carField = Listing.class.getDeclaredField("car");
+        Field imagesField = Listing.class.getDeclaredField("images");
         Field createdAtField = Listing.class.getDeclaredField("createdAt");
         Field updatedAtField = Listing.class.getDeclaredField("updatedAt");
 
@@ -75,6 +76,7 @@ class EntityLayerTests {
         JoinColumn userJoinColumn = userField.getAnnotation(JoinColumn.class);
         OneToOne oneToOne = carField.getAnnotation(OneToOne.class);
         JoinColumn carJoinColumn = carField.getAnnotation(JoinColumn.class);
+        OneToMany oneToManyImages = imagesField.getAnnotation(OneToMany.class);
 
         assertNotNull(manyToOne);
         assertNotNull(userJoinColumn);
@@ -85,6 +87,11 @@ class EntityLayerTests {
         assertTrue(oneToOne.orphanRemoval());
         assertNotNull(carJoinColumn);
         assertEquals("car_id", carJoinColumn.name());
+
+        assertNotNull(oneToManyImages);
+        assertEquals("listing", oneToManyImages.mappedBy());
+        assertTrue(Arrays.asList(oneToManyImages.cascade()).contains(CascadeType.ALL));
+        assertTrue(oneToManyImages.orphanRemoval());
 
         assertNotNull(createdAtField.getAnnotation(CreationTimestamp.class));
         assertNotNull(updatedAtField.getAnnotation(UpdateTimestamp.class));
