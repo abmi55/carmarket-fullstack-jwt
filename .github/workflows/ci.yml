@@ -35,12 +35,15 @@ jobs:
             ${{ runner.os }}-m2-
 
       - name: Compile
+        working-directory: backend
         run: mvn clean compile --batch-mode --no-transfer-progress
 
       - name: Run tests
+        working-directory: backend
         run: mvn test --batch-mode --no-transfer-progress
 
       - name: Package
+        working-directory: backend
         run: mvn package -DskipTests --batch-mode --no-transfer-progress
 
       - name: Upload artifact
