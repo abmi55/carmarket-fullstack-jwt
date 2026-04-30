@@ -42,6 +42,14 @@ jobs:
         working-directory: backend
         run: mvn test --batch-mode --no-transfer-progress
 
+      - name: Publish test report
+        uses: dorny/test-reporter@v1
+        if: always()
+        with:
+          name: JUnit Tests
+          path: backend/target/surefire-reports/*.xml
+          reporter: java-junit
+
       - name: Package
         working-directory: backend
         run: mvn package -DskipTests --batch-mode --no-transfer-progress
@@ -50,4 +58,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: app-jar
-          path: target/*.jar
+          path: backend/target/*.jar
