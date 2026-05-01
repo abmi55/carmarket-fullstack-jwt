@@ -7,30 +7,44 @@ import com.abbasdev.carmarket.model.Listing;
 import com.abbasdev.carmarket.model.Role;
 import com.abbasdev.carmarket.model.Status;
 import com.abbasdev.carmarket.model.User;
+import com.abbasdev.carmarket.repository.ListingImageRepository;
 import com.abbasdev.carmarket.repository.ListingRepository;
 import com.abbasdev.carmarket.repository.UserRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -49,12 +63,24 @@ class ListingIntegrationTest {
     private ListingRepository listingRepository;
 
     @Autowired
+    private ListingImageRepository listingImageRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Value("${app.upload.dir}")
+    private String uploadDir;
+
     @BeforeEach
-    void cleanDatabase() {
+    void cleanDatabase() throws IOException {
         listingRepository.deleteAll();
         userRepository.deleteAll();
+        cleanUploadDirectory();
+    }
+
+    @AfterEach
+    void cleanUploadDirectoryAfterTest() throws IOException {
+        cleanUploadDirectory();
     }
 
     @Test
@@ -185,6 +211,167 @@ class ListingIntegrationTest {
                 .andExpect(jsonPath("$.message").value("Car with registration number STU 444 already exists"));
     }
 
+    @Test
+    void createListingUploadImageListingResponseIncludesMetadataAndSortOrder() throws Exception {
+        registerUser("anna", "anna@example.com", "secret123");
+        String token = loginAndGetToken("anna", "secret123");
+        createListing(token, "Volvo V70", "Volvo", "V70", 2019, 180000, 100000, "IMG 101", FuelType.DIESEL, Gearbox.AUTOMAT);
+        Long listingId = listingRepository.findAll().getFirst().getId();
+
+        byte[] imageBytes = "fake-jpeg".getBytes(StandardCharsets.UTF_8);
+        uploadImages(
+                listingId,
+                token,
+                new MockMultipartFile("files", "car.jpg", "image/jpeg", imageBytes)
+        ).andExpect(status().isOk());
+
+        Long imageId = listingImageRepository.findAllByListingId(listingId).getFirst().getId();
+        mockMvc.perform(get("/api/listings/" + listingId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.images[0].id").value(imageId))
+                .andExpect(jsonPath("$.images[0].fileName").value("car.jpg"))
+                .andExpect(jsonPath("$.images[0].contentType").value("image/jpeg"))
+                .andExpect(jsonPath("$.images[0].size").value(imageBytes.length))
+                .andExpect(jsonPath("$.images[0].sortOrder").value(1))
+                .andExpect(jsonPath("$.images[0].url").value("/api/listings/" + listingId + "/images/" + imageId));
+    }
+
+    @Test
+    void uploadSevenImagesReturns400() throws Exception {
+        registerUser("anna", "anna@example.com", "secret123");
+        String token = loginAndGetToken("anna", "secret123");
+        createListing(token, "Volvo V70", "Volvo", "V70", 2019, 180000, 100000, "IMG 102", FuelType.DIESEL, Gearbox.AUTOMAT);
+        Long listingId = listingRepository.findAll().getFirst().getId();
+
+        MockMultipartFile[] files = new MockMultipartFile[7];
+        for (int index = 0; index < files.length; index++) {
+            files[index] = new MockMultipartFile(
+                    "files",
+                    "car-%d.jpg".formatted(index + 1),
+                    "image/jpeg",
+                    ("jpeg-%d".formatted(index + 1)).getBytes(StandardCharsets.UTF_8)
+            );
+        }
+
+        uploadImages(listingId, token, files)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("A listing can have at most 6 images"));
+    }
+
+    @Test
+    void uploadImageWithInvalidFileTypeReturns400() throws Exception {
+        registerUser("anna", "anna@example.com", "secret123");
+        String token = loginAndGetToken("anna", "secret123");
+        createListing(token, "Volvo V70", "Volvo", "V70", 2019, 180000, 100000, "IMG 103", FuelType.DIESEL, Gearbox.AUTOMAT);
+        Long listingId = listingRepository.findAll().getFirst().getId();
+
+        uploadImages(
+                listingId,
+                token,
+                new MockMultipartFile("files", "car.gif", "image/gif", "gif".getBytes(StandardCharsets.UTF_8))
+        ).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Unsupported image type: image/gif"));
+    }
+
+    @Test
+    void uploadImageDeleteImageRemovesPhysicalFile() throws Exception {
+        registerUser("anna", "anna@example.com", "secret123");
+        String token = loginAndGetToken("anna", "secret123");
+        createListing(token, "Volvo V70", "Volvo", "V70", 2019, 180000, 100000, "IMG 104", FuelType.DIESEL, Gearbox.AUTOMAT);
+        Long listingId = listingRepository.findAll().getFirst().getId();
+
+        uploadImages(
+                listingId,
+                token,
+                new MockMultipartFile("files", "car.jpg", "image/jpeg", "jpeg".getBytes(StandardCharsets.UTF_8))
+        ).andExpect(status().isOk());
+
+        var image = listingImageRepository.findAllByListingId(listingId).getFirst();
+        Path imagePath = Path.of(image.getStoragePath());
+        assertTrue(Files.exists(imagePath));
+
+        mockMvc.perform(delete("/api/listings/{listingId}/images/{imageId}", listingId, image.getId())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        assertFalse(Files.exists(imagePath));
+        assertEquals(0L, listingImageRepository.countByListingId(listingId));
+    }
+
+    @Test
+    void deleteListingRemovesAllFilesAndImageRowsFromDatabase() throws Exception {
+        registerUser("anna", "anna@example.com", "secret123");
+        String token = loginAndGetToken("anna", "secret123");
+        createListing(token, "Volvo V70", "Volvo", "V70", 2019, 180000, 100000, "IMG 105", FuelType.DIESEL, Gearbox.AUTOMAT);
+        Long listingId = listingRepository.findAll().getFirst().getId();
+
+        uploadImages(
+                listingId,
+                token,
+                new MockMultipartFile("files", "car-1.jpg", "image/jpeg", "jpeg-1".getBytes(StandardCharsets.UTF_8)),
+                new MockMultipartFile("files", "car-2.png", "image/png", "png-2".getBytes(StandardCharsets.UTF_8))
+        ).andExpect(status().isOk());
+
+        List<Path> imagePaths = listingImageRepository.findAllByListingId(listingId).stream()
+                .map(image -> Path.of(image.getStoragePath()))
+                .toList();
+        imagePaths.forEach(path -> assertTrue(Files.exists(path)));
+
+        mockMvc.perform(delete("/api/listings/" + listingId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        imagePaths.forEach(path -> assertFalse(Files.exists(path)));
+        assertEquals(0L, listingImageRepository.countByListingId(listingId));
+        assertEquals(Status.REMOVED, listingRepository.findById(listingId).orElseThrow().getStatus());
+    }
+
+    @Test
+    void uploadImageGetImageReturnsContent() throws Exception {
+        registerUser("anna", "anna@example.com", "secret123");
+        String token = loginAndGetToken("anna", "secret123");
+        createListing(token, "Volvo V70", "Volvo", "V70", 2019, 180000, 100000, "IMG 106", FuelType.DIESEL, Gearbox.AUTOMAT);
+        Long listingId = listingRepository.findAll().getFirst().getId();
+        byte[] imageBytes = new byte[]{1, 2, 3, 4, 5};
+
+        uploadImages(
+                listingId,
+                token,
+                new MockMultipartFile("files", "car.webp", "image/webp", imageBytes)
+        ).andExpect(status().isOk());
+
+        Long imageId = listingImageRepository.findAllByListingId(listingId).getFirst().getId();
+        mockMvc.perform(get("/api/listings/{listingId}/images/{imageId}", listingId, imageId))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/webp"))
+                .andExpect(content().bytes(imageBytes));
+    }
+
+    @Test
+    void uploadMultipleImagesAssignsSequentialSortOrder() throws Exception {
+        registerUser("anna", "anna@example.com", "secret123");
+        String token = loginAndGetToken("anna", "secret123");
+        createListing(token, "Volvo V70", "Volvo", "V70", 2019, 180000, 100000, "IMG 107", FuelType.DIESEL, Gearbox.AUTOMAT);
+        Long listingId = listingRepository.findAll().getFirst().getId();
+
+        uploadImages(
+                listingId,
+                token,
+                new MockMultipartFile("files", "car-1.jpg", "image/jpeg", "jpeg-1".getBytes(StandardCharsets.UTF_8)),
+                new MockMultipartFile("files", "car-2.jpg", "image/jpeg", "jpeg-2".getBytes(StandardCharsets.UTF_8)),
+                new MockMultipartFile("files", "car-3.jpg", "image/jpeg", "jpeg-3".getBytes(StandardCharsets.UTF_8))
+        ).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].sortOrder").value(1))
+                .andExpect(jsonPath("$[1].sortOrder").value(2))
+                .andExpect(jsonPath("$[2].sortOrder").value(3));
+
+        mockMvc.perform(get("/api/listings/" + listingId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.images[0].sortOrder").value(1))
+                .andExpect(jsonPath("$.images[1].sortOrder").value(2))
+                .andExpect(jsonPath("$.images[2].sortOrder").value(3));
+    }
+
     private void registerUser(String username, String email, String password) throws Exception {
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -222,10 +409,41 @@ class ListingIntegrationTest {
         mockMvc.perform(post("/api/listings")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+                .content("""
                                 {"title":"%s","description":"desc","price":%d,"brand":"%s","model":"%s","year":%d,"mileage":%d,"registrationNumber":"%s","fuelType":"%s","gearbox":"%s"}
                                 """.formatted(title, price, brand, model, year, mileage, registrationNumber, fuelType.name(), gearbox.name())))
                 .andExpect(status().isCreated());
+    }
+
+    private ResultActions uploadImages(Long listingId, String token, MockMultipartFile... files) throws Exception {
+        MockMultipartHttpServletRequestBuilder requestBuilder = multipart("/api/listings/{id}/images", listingId);
+        for (MockMultipartFile file : files) {
+            requestBuilder.file(file);
+        }
+        return mockMvc.perform(requestBuilder.header("Authorization", "Bearer " + token));
+    }
+
+    private void cleanUploadDirectory() throws IOException {
+        Path uploadPath = Path.of(uploadDir).toAbsolutePath().normalize();
+        if (Files.notExists(uploadPath)) {
+            return;
+        }
+
+        try (Stream<Path> paths = Files.walk(uploadPath)) {
+            paths.sorted((left, right) -> right.getNameCount() - left.getNameCount())
+                    .forEach(path -> {
+                        try {
+                            Files.deleteIfExists(path);
+                        } catch (IOException ex) {
+                            throw new RuntimeException(ex);
+                        }
+                    });
+        } catch (RuntimeException ex) {
+            if (ex.getCause() instanceof IOException ioException) {
+                throw ioException;
+            }
+            throw ex;
+        }
     }
 
     private String extractToken(String json) {

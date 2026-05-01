@@ -1,13 +1,21 @@
 package com.abbasdev.carmarket.controller;
 
+import com.abbasdev.carmarket.dto.request.UpdateListingImagesRequest;
+import com.abbasdev.carmarket.dto.response.ListingImageResponse;
 import com.abbasdev.carmarket.dto.request.CreateListingRequest;
 import com.abbasdev.carmarket.dto.request.UpdateListingRequest;
 import com.abbasdev.carmarket.dto.response.ListingResponse;
+import com.abbasdev.carmarket.exception.ImageStorageException;
+import com.abbasdev.carmarket.model.ListingImage;
+import com.abbasdev.carmarket.service.ListingImageService;
 import com.abbasdev.carmarket.service.ListingService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -19,7 +27,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.file.Path;
 import java.util.List;
 
 @RestController
@@ -29,9 +39,11 @@ public class ListingController {
     private static final Logger log = LoggerFactory.getLogger(ListingController.class);
 
     private final ListingService listingService;
+    private final ListingImageService listingImageService;
 
-    public ListingController(ListingService listingService) {
+    public ListingController(ListingService listingService, ListingImageService listingImageService) {
         this.listingService = listingService;
+        this.listingImageService = listingImageService;
     }
 
     @GetMapping
@@ -92,6 +104,55 @@ public class ListingController {
         String username = currentUsername();
         log.info("Incoming request: method=GET endpoint=/api/listings/my-listings username={}", username);
         return ResponseEntity.ok(listingService.getMyListings(username));
+    }
+
+    @PostMapping("/{id}/images")
+    public ResponseEntity<List<ListingImageResponse>> addImages(
+            @PathVariable Long id,
+            @RequestParam("files") List<MultipartFile> files
+    ) {
+        String username = currentUsername();
+        log.info("Incoming request: method=POST endpoint=/api/listings/{}/images listingId={} username={} files={}",
+                id, id, username, files == null ? 0 : files.size());
+        return ResponseEntity.ok(listingImageService.addImages(id, files, username));
+    }
+
+    @GetMapping("/{listingId}/images/{imageId}")
+    public ResponseEntity<Resource> getImage(@PathVariable Long listingId, @PathVariable Long imageId) {
+        log.info("Incoming request: method=GET endpoint=/api/listings/{}/images/{} listingId={} imageId={}",
+                listingId, imageId, listingId, imageId);
+        ListingImage image = listingImageService.getImage(listingId, imageId);
+        Path imagePath = Path.of(image.getStoragePath());
+        if (!imagePath.toFile().exists()) {
+            throw new ImageStorageException("Image file not found on disk: " + image.getStoredFileName(), null);
+        }
+
+        MediaType mediaType = MediaType.parseMediaType(image.getContentType());
+        Resource resource = new FileSystemResource(imagePath);
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .contentLength(image.getSize())
+                .body(resource);
+    }
+
+    @DeleteMapping("/{listingId}/images/{imageId}")
+    public ResponseEntity<Void> deleteImage(@PathVariable Long listingId, @PathVariable Long imageId) {
+        String username = currentUsername();
+        log.info("Incoming request: method=DELETE endpoint=/api/listings/{}/images/{} listingId={} imageId={} username={}",
+                listingId, imageId, listingId, imageId, username);
+        listingImageService.deleteImage(listingId, imageId, username);
+        return ResponseEntity.ok().build();
+    }
+
+    @PutMapping("/{listingId}/images/order")
+    public ResponseEntity<List<ListingImageResponse>> reorderImages(
+            @PathVariable Long listingId,
+            @Valid @RequestBody UpdateListingImagesRequest request
+    ) {
+        String username = currentUsername();
+        log.info("Incoming request: method=PUT endpoint=/api/listings/{}/images/order listingId={} username={} imageIds={}",
+                listingId, listingId, username, request.imageIds());
+        return ResponseEntity.ok(listingImageService.reorderImages(listingId, request, username));
     }
 
     private String currentUsername() {

@@ -1,6 +1,10 @@
 package com.abbasdev.carmarket.dto.response;
 
 import com.abbasdev.carmarket.model.Listing;
+import com.abbasdev.carmarket.model.ListingImage;
+
+import java.util.Comparator;
+import java.util.List;
 
 public record ListingResponse(
         Long id,
@@ -12,9 +16,17 @@ public record ListingResponse(
         String brand,
         String model,
         int year,
-        Integer mileage
+        Integer mileage,
+        List<ListingImageResponse> images
 ) {
     public static ListingResponse from(Listing listing) {
+        List<ListingImageResponse> imageResponses = listing.getImages() == null
+                ? List.of()
+                : listing.getImages().stream()
+                .sorted(Comparator.comparing(ListingImage::getSortOrder, Comparator.nullsLast(Integer::compareTo)))
+                .map(ListingImageResponse::from)
+                .toList();
+
         return new ListingResponse(
                 listing.getId(),
                 listing.getTitle(),
@@ -25,7 +37,8 @@ public record ListingResponse(
                 listing.getCar().getBrand(),
                 listing.getCar().getModel(),
                 listing.getCar().getYear(),
-                listing.getCar().getMileage()
+                listing.getCar().getMileage(),
+                imageResponses
         );
     }
 }

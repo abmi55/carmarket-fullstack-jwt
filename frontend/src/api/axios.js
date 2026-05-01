@@ -1,12 +1,17 @@
 ﻿import axios from 'axios'
 
 export const TOKEN_STORAGE_KEY = 'carmarket_token'
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
 
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080',
+const publicApi = axios.create({
+  baseURL: API_BASE_URL,
 })
 
-api.interceptors.request.use((config) => {
+const authApi = axios.create({
+  baseURL: API_BASE_URL,
+})
+
+authApi.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_STORAGE_KEY)
 
   if (token) {
@@ -16,5 +21,6 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-export default api
+export { publicApi, authApi }
+export default publicApi
 

@@ -66,21 +66,44 @@ const decodeUserFromToken = (token) => {
   }
 }
 
+const readStoredAuth = () => {
+  const storedToken = localStorage.getItem(TOKEN_STORAGE_KEY)
+
+  if (!storedToken || isTokenExpired(storedToken)) {
+    localStorage.removeItem(TOKEN_STORAGE_KEY)
+    return { token: null, user: null }
+  }
+
+  const storedUser = decodeUserFromToken(storedToken)
+
+  if (!storedUser) {
+    localStorage.removeItem(TOKEN_STORAGE_KEY)
+    return { token: null, user: null }
+  }
+
+  return { token: storedToken, user: storedUser }
+}
+
 export const AuthProvider = ({ children }) => {
-  const initialToken = localStorage.getItem(TOKEN_STORAGE_KEY)
-  const [token, setToken] = useState(initialToken)
-  const [user, setUser] = useState(initialToken ? decodeUserFromToken(initialToken) : null)
+  const [authState, setAuthState] = useState(readStoredAuth)
+  const { token, user } = authState
 
   const login = (newToken) => {
+    const nextUser = decodeUserFromToken(newToken)
+
+    if (!nextUser || isTokenExpired(newToken)) {
+      localStorage.removeItem(TOKEN_STORAGE_KEY)
+      setAuthState({ token: null, user: null })
+      return
+    }
+
     localStorage.setItem(TOKEN_STORAGE_KEY, newToken)
-    setToken(newToken)
-    setUser(decodeUserFromToken(newToken))
+    setAuthState({ token: newToken, user: nextUser })
   }
 
   const logout = () => {
     localStorage.removeItem(TOKEN_STORAGE_KEY)
-    setToken(null)
-    setUser(null)
+    setAuthState({ token: null, user: null })
   }
 
   const isAdmin = () => user?.role === 'ADMIN'

@@ -1,7 +1,7 @@
 ﻿import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
-import api from '../../api/axios'
+import { publicApi } from '../../api/axios'
 import styles from './UserCard.module.css'
 
 function UserCard({ onClose, adminIntent = false }) {
@@ -23,7 +23,7 @@ function UserCard({ onClose, adminIntent = false }) {
     setError('')
 
     try {
-      const response = await api.post('/api/auth/login', {
+      const response = await publicApi.post('/api/auth/login', {
         username: identifier.trim(),
         password,
       })

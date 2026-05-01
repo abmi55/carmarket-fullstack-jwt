@@ -1,6 +1,9 @@
-﻿import { Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import { API_BASE_URL } from '../../api/axios'
 import styles from './CarCard.module.css'
 import { extractMileage } from '../../utils/mileage'
+
+const ABSOLUTE_URL_PATTERN = /^https?:\/\//i
 
 const formatPrice = (value) =>
   new Intl.NumberFormat('sv-SE', {
@@ -9,9 +12,19 @@ const formatPrice = (value) =>
     maximumFractionDigits: 0,
   }).format(value)
 
+const normalizeImageUrl = (url) => {
+  if (typeof url !== 'string' || url.trim() === '') {
+    return '/icons/car.svg'
+  }
+
+  const trimmedUrl = url.trim()
+  return ABSOLUTE_URL_PATTERN.test(trimmedUrl) ? trimmedUrl : `${API_BASE_URL}${trimmedUrl}`
+}
+
 function CarCard({ listing }) {
   const status = listing.status || 'UNKNOWN'
   const mileage = extractMileage(listing)
+  const primaryImage = normalizeImageUrl(listing.images?.[0]?.url)
   const statusClass =
     status === 'ACTIVE'
       ? styles.active
@@ -23,7 +36,7 @@ function CarCard({ listing }) {
     <Link to={`/bil/${listing.id}`} className={styles.linkCard}>
       <article className={styles.card}>
         <div className={styles.imageWrap}>
-          <img src="/icons/car.svg" alt="" aria-hidden="true" className={styles.icon} />
+          <img src={primaryImage} alt={`${listing.brand} ${listing.model}`} className={styles.icon} />
         </div>
 
         <div className={styles.body}>

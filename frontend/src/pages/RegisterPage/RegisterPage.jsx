@@ -1,6 +1,6 @@
 ﻿import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import api from '../../api/axios'
+import { publicApi } from '../../api/axios'
 import { useAuth } from '../../context/AuthContext'
 import styles from './RegisterPage.module.css'
 
@@ -53,7 +53,7 @@ function RegisterPage() {
     setIsSubmitting(true)
 
     try {
-      const response = await api.post('/api/auth/register', {
+      const response = await publicApi.post('/api/auth/register', {
         username: buildUsername(),
         email,
         password,
