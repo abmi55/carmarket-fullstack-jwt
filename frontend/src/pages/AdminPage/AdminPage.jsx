@@ -1,5 +1,5 @@
 ﻿import { useEffect, useMemo, useState } from 'react'
-import api from '../../api/axios'
+import { authApi } from '../../api/axios'
 import styles from './AdminPage.module.css'
 import { extractMileage } from '../../utils/mileage'
 
@@ -36,8 +36,8 @@ function AdminPage() {
 
     try {
       const [listingsResponse, usersResponse] = await Promise.all([
-        api.get('/api/admin/listings'),
-        api.get('/api/admin/users'),
+        authApi.get('/api/admin/listings'),
+        authApi.get('/api/admin/users'),
       ])
 
       setListings(Array.isArray(listingsResponse.data) ? listingsResponse.data : [])
@@ -108,7 +108,7 @@ function AdminPage() {
     clearMessages()
 
     try {
-      await api.delete(`/api/admin/listings/${listingId}`)
+      await authApi.delete(`/api/admin/listings/${listingId}`)
       setSuccess('Annons borttagen.')
       await loadAdminData()
     } catch (actionError) {
@@ -121,7 +121,7 @@ function AdminPage() {
     clearMessages()
 
     try {
-      await api.put(`/api/admin/listings/${listingId}/status`, { status })
+      await authApi.put(`/api/admin/listings/${listingId}/status`, { status })
       setSuccess(`Annons uppdaterad till ${status}.`)
       await loadAdminData()
     } catch (actionError) {
@@ -134,7 +134,7 @@ function AdminPage() {
     clearMessages()
 
     try {
-      await api.delete(`/api/admin/users/${userId}`)
+      await authApi.delete(`/api/admin/users/${userId}`)
       setSuccess('Användare borttagen.')
       await loadAdminData()
     } catch (actionError) {

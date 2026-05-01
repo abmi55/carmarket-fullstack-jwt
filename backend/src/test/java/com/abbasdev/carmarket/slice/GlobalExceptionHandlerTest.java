@@ -3,11 +3,15 @@ package com.abbasdev.carmarket.slice;
 import com.abbasdev.carmarket.controller.AuthController;
 import com.abbasdev.carmarket.controller.ListingController;
 import com.abbasdev.carmarket.exception.DuplicateRegistrationNumberException;
+import com.abbasdev.carmarket.exception.ImageStorageException;
+import com.abbasdev.carmarket.exception.InvalidImageException;
+import com.abbasdev.carmarket.exception.ListingImageNotFoundException;
 import com.abbasdev.carmarket.exception.ResourceNotFoundException;
 import com.abbasdev.carmarket.exception.UnauthorizedException;
 import com.abbasdev.carmarket.exception.UsernameAlreadyExistsException;
 import com.abbasdev.carmarket.security.JwtTokenProvider;
 import com.abbasdev.carmarket.security.SecurityConfig;
+import com.abbasdev.carmarket.service.ListingImageService;
 import com.abbasdev.carmarket.service.AuthService;
 import com.abbasdev.carmarket.service.ListingService;
 import org.junit.jupiter.api.Test;
@@ -43,6 +47,9 @@ class GlobalExceptionHandlerTest {
 
     @MockitoBean
     private ListingService listingService;
+
+    @MockitoBean
+    private ListingImageService listingImageService;
 
     @MockitoBean
     private JwtTokenProvider jwtTokenProvider;
@@ -148,6 +155,47 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.error").value("Conflict"))
                 .andExpect(jsonPath("$.message").value("Car with registration number ABC 123 already exists"))
+                .andExpect(jsonPath("$.timestamp").exists());
+    }
+
+    @Test
+    @WithMockUser(username = "user", roles = "USER")
+    void invalidImageReturns400WithCorrectJsonFormat() throws Exception {
+        when(listingImageService.addImages(any(), any(), any()))
+                .thenThrow(new InvalidImageException("Unsupported image type: image/gif"));
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/listings/1/images")
+                        .file(new org.springframework.mock.web.MockMultipartFile("files", "car.gif", "image/gif", "img".getBytes())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("Unsupported image type: image/gif"))
+                .andExpect(jsonPath("$.timestamp").exists());
+    }
+
+    @Test
+    void listingImageNotFoundReturns404WithCorrectJsonFormat() throws Exception {
+        when(listingImageService.getImage(1L, 2L))
+                .thenThrow(new ListingImageNotFoundException("Image not found with id: 2"));
+
+        mockMvc.perform(get("/api/listings/1/images/2"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.message").value("Image not found with id: 2"))
+                .andExpect(jsonPath("$.timestamp").exists());
+    }
+
+    @Test
+    void imageStorageReturns500WithCorrectJsonFormat() throws Exception {
+        when(listingImageService.getImage(1L, 2L))
+                .thenThrow(new ImageStorageException("Image file not found on disk: car.png", null));
+
+        mockMvc.perform(get("/api/listings/1/images/2"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.error").value("Internal Server Error"))
+                .andExpect(jsonPath("$.message").value("Image file not found on disk: car.png"))
                 .andExpect(jsonPath("$.timestamp").exists());
     }
 }

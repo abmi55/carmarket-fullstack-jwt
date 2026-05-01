@@ -1,11 +1,21 @@
 ﻿import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import api from '../../api/axios'
+import api, { API_BASE_URL } from '../../api/axios'
 import { useAuth } from '../../context/AuthContext'
 import styles from './CarDetailPage.module.css'
 import { extractMileage } from '../../utils/mileage'
 
 const FALLBACK_IMAGES = ['/pics/Copilot_20260426_170410.png', '/icons/car.svg']
+const ABSOLUTE_URL_PATTERN = /^https?:\/\//i
+
+const normalizeImageUrl = (url) => {
+  if (typeof url !== 'string' || url.trim() === '') {
+    return null
+  }
+
+  const trimmedUrl = url.trim()
+  return ABSOLUTE_URL_PATTERN.test(trimmedUrl) ? trimmedUrl : `${API_BASE_URL}${trimmedUrl}`
+}
 
 function CarDetailPage() {
   const { id } = useParams()
@@ -48,11 +58,24 @@ function CarDetailPage() {
   }, [id])
 
   const images = useMemo(() => {
-    const dynamicImages =
-      listing?.images || listing?.imageUrls || listing?.photos || listing?.photoUrls || listing?.carImages || []
+    const dynamicImages = Array.isArray(listing?.images)
+      ? listing.images
+      : listing?.imageUrls || listing?.photos || listing?.photoUrls || listing?.carImages || []
 
     const valid = Array.isArray(dynamicImages)
-      ? dynamicImages.filter((image) => typeof image === 'string' && image.trim() !== '')
+      ? dynamicImages
+        .map((image) => {
+          if (typeof image === 'string') {
+            return normalizeImageUrl(image)
+          }
+
+          if (image && typeof image === 'object') {
+            return normalizeImageUrl(image.url)
+          }
+
+          return null
+        })
+        .filter(Boolean)
       : []
 
     const result = valid.length > 0 ? valid.slice(0, 6) : FALLBACK_IMAGES

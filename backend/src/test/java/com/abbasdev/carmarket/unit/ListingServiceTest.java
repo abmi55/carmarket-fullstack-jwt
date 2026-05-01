@@ -15,11 +15,13 @@ import com.abbasdev.carmarket.model.User;
 import com.abbasdev.carmarket.repository.CarRepository;
 import com.abbasdev.carmarket.repository.ListingRepository;
 import com.abbasdev.carmarket.repository.UserRepository;
+import com.abbasdev.carmarket.service.ListingImageService;
 import com.abbasdev.carmarket.service.ListingService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -45,6 +47,9 @@ class ListingServiceTest {
 
     @Mock
     private CarRepository carRepository;
+
+    @Mock
+    private ListingImageService listingImageService;
 
     @InjectMocks
     private ListingService listingService;
@@ -136,6 +141,7 @@ class ListingServiceTest {
     @Test
     void deleteListingSetsStatusRemovedWhenOwner() {
         Listing listing = listing(11L, "owner", Role.USER, Status.ACTIVE);
+        String originalRegistrationNumber = listing.getCar().getRegistrationNumber();
         User actor = user("owner", Role.USER);
         when(listingRepository.findById(11L)).thenReturn(Optional.of(listing));
         when(userRepository.findByUsername("owner")).thenReturn(Optional.of(actor));
@@ -146,6 +152,23 @@ class ListingServiceTest {
         ArgumentCaptor<Listing> captor = ArgumentCaptor.forClass(Listing.class);
         verify(listingRepository).saveAndFlush(captor.capture());
         assertEquals(Status.REMOVED, captor.getValue().getStatus());
+        assertEquals(listing.getCar(), captor.getValue().getCar());
+        org.junit.jupiter.api.Assertions.assertNotEquals(originalRegistrationNumber, captor.getValue().getCar().getRegistrationNumber());
+    }
+
+    @Test
+    void deleteListingDeletesImagesBeforeSavingListing() {
+        Listing listing = listing(13L, "owner", Role.USER, Status.ACTIVE);
+        User actor = user("owner", Role.USER);
+        when(listingRepository.findById(13L)).thenReturn(Optional.of(listing));
+        when(userRepository.findByUsername("owner")).thenReturn(Optional.of(actor));
+        when(listingRepository.saveAndFlush(any(Listing.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        listingService.deleteListing(13L, "owner");
+
+        InOrder inOrder = org.mockito.Mockito.inOrder(listingImageService, listingRepository);
+        inOrder.verify(listingImageService).deleteAllImagesForListing(13L);
+        inOrder.verify(listingRepository).saveAndFlush(any(Listing.class));
     }
 
     @Test
@@ -172,6 +195,7 @@ class ListingServiceTest {
                 .model("V70")
                 .year(2019)
                 .mileage(10000)
+                .registrationNumber("ABC 123")
                 .fuelType(FuelType.DIESEL)
                 .gearbox(Gearbox.AUTOMAT)
                 .build();

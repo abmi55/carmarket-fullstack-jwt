@@ -1,6 +1,6 @@
 ﻿import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import api from '../../api/axios'
+import { authApi } from '../../api/axios'
 import { useAuth } from '../../context/AuthContext'
 import styles from './UserDashboardPage.module.css'
 import { extractMileage } from '../../utils/mileage'
@@ -59,7 +59,7 @@ function UserDashboardPage() {
     setError('')
 
     try {
-      const response = await api.get('/api/listings/my-listings')
+      const response = await authApi.get('/api/listings/my-listings')
       setListings(Array.isArray(response.data) ? response.data : [])
     } catch {
       setError('Kunde inte hämta dina annonser.')
@@ -105,7 +105,7 @@ function UserDashboardPage() {
     setSubmittingCreate(true)
 
     try {
-      await api.post('/api/listings', {
+      const createResponse = await authApi.post('/api/listings', {
         title: listingForm.title,
         description: listingForm.description,
         price: Number(listingForm.price),
@@ -118,10 +118,29 @@ function UserDashboardPage() {
         gearbox: listingForm.gearbox,
       })
 
+      const createdListingId = createResponse?.data?.id
+      let successMessage = 'Annons skapad.'
+
+      if (selectedFiles.length > 0 && createdListingId) {
+        const formData = new FormData()
+        selectedFiles.forEach((file) => {
+          formData.append('files', file)
+        })
+
+        try {
+          await authApi.post(`/api/listings/${createdListingId}/images`, formData)
+          successMessage = 'Annons och bilder sparade.'
+        } catch (uploadError) {
+          const uploadMessage = uploadError?.response?.data?.message || 'Annonsen skapades men bilderna kunde inte laddas upp.'
+          setError(uploadMessage)
+          successMessage = 'Annons skapad utan bilder.'
+        }
+      }
+
       setListingForm(createInitialListingForm())
       setSelectedFiles([])
       setShowCreateForm(false)
-      setSuccess('Annons skapad.')
+      setSuccess(successMessage)
       await loadMyListings()
     } catch (submitError) {
       const message = submitError?.response?.data?.message || 'Det gick inte att skapa annonsen.'
@@ -152,7 +171,7 @@ function UserDashboardPage() {
     setSubmittingEdit(true)
 
     try {
-      await api.put(`/api/listings/${editingListingId}`, {
+      await authApi.put(`/api/listings/${editingListingId}`, {
         title: editForm.title,
         description: editForm.description,
         price: Number(editForm.price),
@@ -173,7 +192,7 @@ function UserDashboardPage() {
     resetMessages()
 
     try {
-      await api.delete(`/api/listings/${listingId}`)
+      await authApi.delete(`/api/listings/${listingId}`)
       setSuccess('Annons borttagen.')
       await loadMyListings()
     } catch (submitError) {
@@ -191,7 +210,7 @@ function UserDashboardPage() {
     }
 
     try {
-      await api.put(`/api/admin/listings/${listingId}/status`, { status: 'SOLD' })
+      await authApi.put(`/api/admin/listings/${listingId}/status`, { status: 'SOLD' })
       setSuccess('Annons markerad som såld.')
       await loadMyListings()
     } catch (submitError) {
@@ -312,8 +331,6 @@ function UserDashboardPage() {
                   ))}
                 </div>
               )}
-
-              <p className={styles.note}>Valda bilder visas i preview. Nuvarande backend lagrar ännu inte bilduppladdning.</p>
 
               <button type="submit" className={styles.submitButton} disabled={submittingCreate}>
                 {submittingCreate ? 'Skapar...' : 'Spara annons'}

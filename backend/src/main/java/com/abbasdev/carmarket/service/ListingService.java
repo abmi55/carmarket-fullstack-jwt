@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 @Service
 public class ListingService {
@@ -34,13 +35,21 @@ public class ListingService {
     private final ListingRepository listingRepository;
     private final UserRepository userRepository;
     private final CarRepository carRepository;
+    private final ListingImageService listingImageService;
 
-    public ListingService(ListingRepository listingRepository, UserRepository userRepository, CarRepository carRepository) {
+    public ListingService(
+            ListingRepository listingRepository,
+            UserRepository userRepository,
+            CarRepository carRepository,
+            ListingImageService listingImageService
+    ) {
         this.listingRepository = listingRepository;
         this.userRepository = userRepository;
         this.carRepository = carRepository;
+        this.listingImageService = listingImageService;
     }
 
+    @Transactional(readOnly = true)
     public List<ListingResponse> getAllListings() {
         log.info("ListingService.getAllListings started");
         List<ListingResponse> results = listingRepository.findByStatus(Status.ACTIVE)
@@ -51,6 +60,7 @@ public class ListingService {
         return results;
     }
 
+    @Transactional(readOnly = true)
     public ListingResponse getListingById(Long id) {
         log.info("ListingService.getListingById started listingId={}", id);
         Listing listing = listingRepository.findById(id)
@@ -62,6 +72,7 @@ public class ListingService {
         return ListingResponse.from(listing);
     }
 
+    @Transactional(readOnly = true)
     public List<ListingResponse> searchListings(
             String brand,
             String model,
@@ -201,17 +212,18 @@ public class ListingService {
             throw new UnauthorizedException("You are not allowed to delete this listing");
         }
 
+        listingImageService.deleteAllImagesForListing(id);
         Car car = listing.getCar();
         listing.setStatus(Status.REMOVED);
-        listing.setCar(null);
-        listingRepository.saveAndFlush(listing); // flush först så FK-constrainten frigörs
         if (car != null) {
-            carRepository.deleteById(car.getId());
+            car.setRegistrationNumber(UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase(Locale.ROOT));
         }
+        listingRepository.saveAndFlush(listing);
 
         log.info("ListingService.deleteListing completed listingId={} username={}", id, username);
     }
 
+    @Transactional(readOnly = true)
     public List<ListingResponse> getMyListings(String username) {
         log.info("ListingService.getMyListings started username={}", username);
         User user = userRepository.findByUsername(username)
