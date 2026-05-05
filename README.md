@@ -4,47 +4,67 @@ Car Market är ett fullstack-projekt för bilannonser med Spring Boot backend, R
 
 ## Förutsättningar
 
-- Java 21
-- Maven
 - Docker
-- Node.js
 
 ## Kom igång
 
 1. Klona repot
 2. Kopiera `.env.example` till `.env` och fyll i dina värden
-3. Starta MySQL med Docker Compose:
+
+### Starta i utvecklingsläge (hot reload)
+
 ```bash
-docker-compose up -d
-```
-4. Starta backend:
-```bash
-cd backend
-mvn spring-boot:run
-```
-5. Starta frontend:
-```bash
-cd frontend
-npm install
-npm run dev
+docker compose --profile dev up 
 ```
 
-Frontend körs på `http://localhost:5173`  
-Backend körs på `http://localhost:8080`
+Frontend körs på `http://localhost:5173` med hot reload via Vite.  
+Backend körs på `http://localhost:8080`.
+
+### Starta i produktionsläge
+
+```bash
+docker compose --profile prod up 
+```
+
+Frontend serveras via Nginx på `http://localhost:5173`.  
+Backend körs på `http://localhost:8080`.
+
+### Stäng ner
+
+```bash
+docker compose down
+```
+
+Lägg till `-v` för att även ta bort volymer (databas och uppladdningar):
+
+```bash
+docker compose down -v
+```
 
 ## Miljövariabler
 
+Kopiera `.env.example` och döp om till `.env`. Filen ska **inte** committas.
+
 | Variabel | Beskrivning |
 |---|---|
-| `SPRING_DATASOURCE_URL` | JDBC-URL till databasen |
-| `SPRING_DATASOURCE_USERNAME` | Databasens användarnamn |
-| `SPRING_DATASOURCE_PASSWORD` | Databasens lösenord |
+| `SPRING_DATASOURCE_PASSWORD` | Lösenord till MySQL (används av både databas och backend) |
 | `JWT_SECRET` | Hemlig nyckel för signering av JWT |
 | `JWT_EXPIRATION` | Tokenlivstid i millisekunder |
 | `SERVER_PORT` | Port som backend kör på |
 | `ALLOWED_ORIGIN` | Tillåten CORS-origin, till exempel frontendens adress |
 
-`application.properties` refererar endast till dessa variabler. Faktiska värden ska ligga i `.env` och ska inte committas.
+## Projektstruktur
+
+```
+.
+├── backend/
+├── frontend/
+├── .github/workflows/
+├── docker-compose.yml
+├── .env
+├── .env.example
+└── README.md
+```
 
 ## API-dokumentation
 
@@ -77,15 +97,6 @@ Backend körs på `http://localhost:8080`
 | DELETE | `/users/{id}` | ADMIN | Ta bort användare |
 | PUT | `/listings/{id}/status` | ADMIN | Ändra annonsstatus |
 
-## Tester
-
-Kör alla tester med:
-
-```bash
-mvn test
-```
-
 ## CI/CD
 
-Projektet använder GitHub Actions för att köra testsviten i CI. Workflow-filen ligger i `.github/workflows/ci.yml` och körs på varje `push` och `pull_request`.
-
+Projektet använder GitHub Actions för att köra testsviten automatiskt vid varje `push` och `pull_request`. Workflow-filen ligger i `.github/workflows/ci.yml`.

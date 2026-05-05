@@ -28,12 +28,28 @@ services:
       mysql:
         condition: service_healthy
 
-  frontend:
+  frontend-dev:
+    build:
+      context: ./frontend
+      target: dev
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - app
+    profiles:
+      - dev
+
+  frontend-prod:
     build: ./frontend
     ports:
       - "5173:80"
     depends_on:
       - app
+    profiles:
+      - prod
 
 volumes:
   mysql-data:

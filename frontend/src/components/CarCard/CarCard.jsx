@@ -21,10 +21,35 @@ const normalizeImageUrl = (url) => {
   return ABSOLUTE_URL_PATTERN.test(trimmedUrl) ? trimmedUrl : `${API_BASE_URL}${trimmedUrl}`
 }
 
+const getPrimaryImageUrl = (listing) => {
+  const imageSources = [
+    listing.images?.[0]?.url,
+    listing.images?.[0],
+    listing.imageUrls?.[0],
+    listing.photos?.[0]?.url,
+    listing.photos?.[0],
+    listing.photoUrls?.[0],
+    listing.carImages?.[0]?.url,
+    listing.carImages?.[0],
+  ]
+
+  const firstAvailableImage = imageSources.find(
+    (image) => typeof image === 'string' ? image.trim() !== '' : Boolean(image)
+  )
+
+  if (firstAvailableImage && typeof firstAvailableImage === 'object') {
+    return normalizeImageUrl(firstAvailableImage.url)
+  }
+
+  return normalizeImageUrl(firstAvailableImage)
+}
+
 function CarCard({ listing }) {
   const status = listing.status || 'UNKNOWN'
   const mileage = extractMileage(listing)
-  const primaryImage = normalizeImageUrl(listing.images?.[0]?.url)
+  const primaryImage = getPrimaryImageUrl(listing)
+  console.log('images:', listing.images)
+  console.log('primaryImage:', primaryImage)
   const statusClass =
     status === 'ACTIVE'
       ? styles.active
@@ -36,7 +61,7 @@ function CarCard({ listing }) {
     <Link to={`/bil/${listing.id}`} className={styles.linkCard}>
       <article className={styles.card}>
         <div className={styles.imageWrap}>
-          <img src={primaryImage} alt={`${listing.brand} ${listing.model}`} className={styles.icon} />
+          <img src={primaryImage} alt={`${listing.brand} ${listing.model}`} className={styles.carImage} />
         </div>
 
         <div className={styles.body}>
