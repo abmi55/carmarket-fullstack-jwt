@@ -16,6 +16,7 @@ function RegisterPage() {
   })
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [createdUsername, setCreatedUsername] = useState('')
 
   const buildUsername = () => {
     const base = `${formData.firstName}${formData.lastName}`.toLowerCase()
@@ -51,16 +52,17 @@ function RegisterPage() {
 
     setError('')
     setIsSubmitting(true)
+    const username = buildUsername()
 
     try {
       const response = await publicApi.post('/api/auth/register', {
-        username: buildUsername(),
+        username,
         email,
         password,
       })
 
       login(response.data.token)
-      navigate('/min-sida', { replace: true })
+      setCreatedUsername(username)
     } catch (submitError) {
       const message = submitError?.response?.data?.message || 'Registrering misslyckades. Försök igen.'
       setError(message)
@@ -106,6 +108,32 @@ function RegisterPage() {
           Har du redan ett konto? Logga in
         </Link>
       </section>
+
+      {createdUsername && (
+        <>
+          <button
+            type="button"
+            aria-label="Stäng bekräftelse"
+            className={styles.overlay}
+            onClick={() => setCreatedUsername('')}
+          />
+          <section className={styles.successCard} role="dialog" aria-label="Kontot har skapats">
+            <h2>Konto skapat</h2>
+            <p>Ditt konto har skapats.</p>
+            <p>
+              Ditt användarnamn är <strong>{createdUsername}</strong>.
+            </p>
+            <p>Använd detta användarnamn när du loggar in, inte din e-postadress.</p>
+            <button
+              type="button"
+              className={styles.successButton}
+              onClick={() => navigate('/min-sida', { replace: true })}
+            >
+              Gå till min sida
+            </button>
+          </section>
+        </>
+      )}
     </main>
   )
 }

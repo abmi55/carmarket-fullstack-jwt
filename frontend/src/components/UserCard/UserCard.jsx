@@ -15,7 +15,7 @@ function UserCard({ onClose, adminIntent = false }) {
     event.preventDefault()
 
     if (!identifier.trim() || !password) {
-      setError('Fyll i e-post och lösenord.')
+      setError('Fyll i användarnamn och lösenord.')
       return
     }
 
@@ -33,7 +33,7 @@ function UserCard({ onClose, adminIntent = false }) {
       setIdentifier('')
       setPassword('')
     } catch {
-      setError('Fel e-post/lösenord. Försök igen.')
+      setError('Fel användarnamn/lösenord. Försök igen.')
     } finally {
       setLoading(false)
     }
@@ -74,7 +74,7 @@ function UserCard({ onClose, adminIntent = false }) {
       <p className={styles.title}>{adminIntent ? 'Login as Admin' : 'Logga in'}</p>
       <form className={styles.form} onSubmit={handleSubmit}>
         <label className={styles.label} htmlFor="emailInput">
-          E-post
+          Användarnamn
         </label>
         <input
           id="emailInput"
