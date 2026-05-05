@@ -14,7 +14,7 @@ Car Market är ett fullstack-projekt för bilannonser med Spring Boot backend, R
 ### Starta i utvecklingsläge (hot reload)
 
 ```bash
-docker compose --profile dev up 
+docker compose --profile dev up --build
 ```
 
 Frontend körs på `http://localhost:5173` med hot reload via Vite.  
@@ -23,7 +23,7 @@ Backend körs på `http://localhost:8080`.
 ### Starta i produktionsläge
 
 ```bash
-docker compose --profile prod up 
+docker compose --profile prod up --build
 ```
 
 Frontend serveras via Nginx på `http://localhost:5173`.  
@@ -47,7 +47,9 @@ Kopiera `.env.example` och döp om till `.env`. Filen ska **inte** committas.
 
 | Variabel | Beskrivning |
 |---|---|
-| `SPRING_DATASOURCE_PASSWORD` | Lösenord till MySQL (används av både databas och backend) |
+| `SPRING_DATASOURCE_URL` | URL till MySQL-databasen |
+| `DB_USERNAME` | Användarnamn till MySQL |
+| `DB_PASSWORD` | Lösenord till MySQL |
 | `JWT_SECRET` | Hemlig nyckel för signering av JWT |
 | `JWT_EXPIRATION` | Tokenlivstid i millisekunder |
 | `SERVER_PORT` | Port som backend kör på |
@@ -61,7 +63,6 @@ Kopiera `.env.example` och döp om till `.env`. Filen ska **inte** committas.
 ├── frontend/
 ├── .github/workflows/
 ├── docker-compose.yml
-├── .env
 ├── .env.example
 └── README.md
 ```

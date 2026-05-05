@@ -69,12 +69,18 @@
 .formGrid textarea,
 .editForm input,
 .editForm textarea,
+.editForm select,
 .passwordForm input {
   width: 100%;
   border: 1px solid #d7d7d7;
   border-radius: 8px;
   padding: 10px;
   font: inherit;
+}
+
+.editForm label {
+  font-size: 15px;
+  color: #242424;
 }
 
 .previewRow {

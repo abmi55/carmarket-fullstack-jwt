@@ -24,6 +24,25 @@ const createInitialPasswordForm = () => ({
   confirmPassword: '',
 })
 
+const createInitialEditForm = () => ({
+  title: '',
+  description: '',
+  price: '',
+})
+
+const getListingImageCount = (listing) => {
+  const imageSources = [
+    listing?.images,
+    listing?.imageUrls,
+    listing?.photos,
+    listing?.photoUrls,
+    listing?.carImages,
+  ]
+
+  const firstArray = imageSources.find(Array.isArray)
+  return firstArray?.length || 0
+}
+
 function UserDashboardPage() {
   const { user, isAdmin } = useAuth()
   const [listings, setListings] = useState([])
@@ -37,7 +56,8 @@ function UserDashboardPage() {
   const [submittingCreate, setSubmittingCreate] = useState(false)
 
   const [editingListingId, setEditingListingId] = useState(null)
-  const [editForm, setEditForm] = useState({ title: '', description: '', price: '' })
+  const [editForm, setEditForm] = useState(createInitialEditForm)
+  const [editSelectedFiles, setEditSelectedFiles] = useState([])
   const [submittingEdit, setSubmittingEdit] = useState(false)
 
   const [passwordForm, setPasswordForm] = useState(createInitialPasswordForm)
@@ -47,12 +67,22 @@ function UserDashboardPage() {
     () => selectedFiles.map((file) => URL.createObjectURL(file)),
     [selectedFiles]
   )
+  const editImagePreviewUrls = useMemo(
+    () => editSelectedFiles.map((file) => URL.createObjectURL(file)),
+    [editSelectedFiles]
+  )
 
   useEffect(() => {
     return () => {
       imagePreviewUrls.forEach((url) => URL.revokeObjectURL(url))
     }
   }, [imagePreviewUrls])
+
+  useEffect(() => {
+    return () => {
+      editImagePreviewUrls.forEach((url) => URL.revokeObjectURL(url))
+    }
+  }, [editImagePreviewUrls])
 
   const loadMyListings = async () => {
     setLoading(true)
@@ -157,6 +187,7 @@ function UserDashboardPage() {
       description: listing.description || '',
       price: String(listing.price || ''),
     })
+    setEditSelectedFiles([])
   }
 
   const handleEditSubmit = async (event) => {
@@ -165,6 +196,14 @@ function UserDashboardPage() {
 
     if (!editForm.title.trim() || !editForm.price) {
       setError('Titel och pris krävs för uppdatering.')
+      return
+    }
+
+    const listing = listings.find((item) => item.id === editingListingId)
+    const existingImageCount = getListingImageCount(listing)
+
+    if (existingImageCount + editSelectedFiles.length > 6) {
+      setError(`Annonsen har redan ${existingImageCount} bilder. Du kan lägga till högst ${Math.max(0, 6 - existingImageCount)} till.`)
       return
     }
 
@@ -177,8 +216,28 @@ function UserDashboardPage() {
         price: Number(editForm.price),
       })
 
+      let successMessage = 'Annons uppdaterad.'
+
+      if (editSelectedFiles.length > 0) {
+        const formData = new FormData()
+        editSelectedFiles.forEach((file) => {
+          formData.append('files', file)
+        })
+
+        try {
+          await authApi.post(`/api/listings/${editingListingId}/images`, formData)
+          successMessage = 'Annons och nya bilder uppdaterade.'
+        } catch (uploadError) {
+          const uploadMessage = uploadError?.response?.data?.message || 'Annonsen uppdaterades men nya bilder kunde inte laddas upp.'
+          setError(uploadMessage)
+          successMessage = 'Annons uppdaterad utan nya bilder.'
+        }
+      }
+
       setEditingListingId(null)
-      setSuccess('Annons uppdaterad.')
+      setEditForm(createInitialEditForm())
+      setEditSelectedFiles([])
+      setSuccess(successMessage)
       await loadMyListings()
     } catch (submitError) {
       const message = submitError?.response?.data?.message || 'Det gick inte att uppdatera annonsen.'
@@ -380,10 +439,39 @@ function UserDashboardPage() {
                           rows={3}
                           placeholder="Beskrivning"
                         />
+                        <label htmlFor={`edit-images-${listing.id}`}>Lägg till bilder (max 6 totalt)</label>
+                        <input
+                          id={`edit-images-${listing.id}`}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          multiple
+                          onChange={(event) => {
+                            const files = Array.from(event.target.files || [])
+                            setEditSelectedFiles(files)
+                          }}
+                        />
+                        <p className={styles.note}>
+                          Befintliga bilder: {getListingImageCount(listing)}. Backend tillåter totalt 6 bilder per annons.
+                        </p>
+                        {editImagePreviewUrls.length > 0 && (
+                          <div className={styles.previewRow}>
+                            {editImagePreviewUrls.map((url, index) => (
+                              <img key={`${url}-${index}`} src={url} alt="Förhandsvisning av ny bild" />
+                            ))}
+                          </div>
+                        )}
                         <button type="submit" className={styles.actionButton} disabled={submittingEdit}>
                           {submittingEdit ? 'Sparar...' : 'Spara ändring'}
                         </button>
-                        <button type="button" className={styles.secondaryButton} onClick={() => setEditingListingId(null)}>
+                        <button
+                          type="button"
+                          className={styles.secondaryButton}
+                          onClick={() => {
+                            setEditingListingId(null)
+                            setEditForm(createInitialEditForm())
+                            setEditSelectedFiles([])
+                          }}
+                        >
                           Avbryt
                         </button>
                       </form>

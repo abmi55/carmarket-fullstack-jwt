@@ -3,6 +3,25 @@ import { authApi } from '../../api/axios'
 import styles from './AdminPage.module.css'
 import { extractMileage } from '../../utils/mileage'
 
+const createInitialEditForm = () => ({
+  title: '',
+  description: '',
+  price: '',
+})
+
+const getListingImageCount = (listing) => {
+  const imageSources = [
+    listing?.images,
+    listing?.imageUrls,
+    listing?.photos,
+    listing?.photoUrls,
+    listing?.carImages,
+  ]
+
+  const firstArray = imageSources.find(Array.isArray)
+  return firstArray?.length || 0
+}
+
 const listingSorters = {
   newest: (a, b) => b.id - a.id,
   priceAsc: (a, b) => a.price - b.price,
@@ -29,6 +48,21 @@ function AdminPage() {
   const [listingSort, setListingSort] = useState('newest')
   const [userSearch, setUserSearch] = useState('')
   const [userSort, setUserSort] = useState('newest')
+  const [editingListingId, setEditingListingId] = useState(null)
+  const [editForm, setEditForm] = useState(createInitialEditForm)
+  const [editSelectedFiles, setEditSelectedFiles] = useState([])
+  const [submittingEdit, setSubmittingEdit] = useState(false)
+
+  const editImagePreviewUrls = useMemo(
+    () => editSelectedFiles.map((file) => URL.createObjectURL(file)),
+    [editSelectedFiles]
+  )
+
+  useEffect(() => {
+    return () => {
+      editImagePreviewUrls.forEach((url) => URL.revokeObjectURL(url))
+    }
+  }, [editImagePreviewUrls])
 
   const loadAdminData = async () => {
     setLoading(true)
@@ -143,6 +177,71 @@ function AdminPage() {
     }
   }
 
+  const handleStartEdit = (listing) => {
+    setEditingListingId(listing.id)
+    setEditForm({
+      title: listing.title || '',
+      description: listing.description || '',
+      price: String(listing.price || ''),
+    })
+    setEditSelectedFiles([])
+  }
+
+  const handleEditSubmit = async (listing) => {
+    clearMessages()
+
+    if (!editForm.title.trim() || !editForm.price) {
+      setError('Titel och pris krävs för uppdatering.')
+      return
+    }
+
+    const existingImageCount = getListingImageCount(listing)
+
+    if (existingImageCount + editSelectedFiles.length > 6) {
+      setError(`Annonsen har redan ${existingImageCount} bilder. Du kan lägga till högst ${Math.max(0, 6 - existingImageCount)} till.`)
+      return
+    }
+
+    setSubmittingEdit(true)
+
+    try {
+      await authApi.put(`/api/listings/${listing.id}`, {
+        title: editForm.title,
+        description: editForm.description,
+        price: Number(editForm.price),
+      })
+
+      let successMessage = 'Annons uppdaterad.'
+
+      if (editSelectedFiles.length > 0) {
+        const formData = new FormData()
+        editSelectedFiles.forEach((file) => {
+          formData.append('files', file)
+        })
+
+        try {
+          await authApi.post(`/api/listings/${listing.id}/images`, formData)
+          successMessage = 'Annons och nya bilder uppdaterade.'
+        } catch (uploadError) {
+          const uploadMessage = uploadError?.response?.data?.message || 'Annonsen uppdaterades men nya bilder kunde inte laddas upp.'
+          setError(uploadMessage)
+          successMessage = 'Annons uppdaterad utan nya bilder.'
+        }
+      }
+
+      setEditingListingId(null)
+      setEditForm(createInitialEditForm())
+      setEditSelectedFiles([])
+      setSuccess(successMessage)
+      await loadAdminData()
+    } catch (submitError) {
+      const message = submitError?.response?.data?.message || 'Det gick inte att uppdatera annonsen.'
+      setError(message)
+    } finally {
+      setSubmittingEdit(false)
+    }
+  }
+
   return (
     <main className={styles.page}>
       <div className={styles.container}>
@@ -212,34 +311,109 @@ function AdminPage() {
                     const mileage = extractMileage(listing)
 
                     return (
-                      <tr key={listing.id}>
-                        <td>{listing.id}</td>
-                        <td>{listing.brand} {listing.model} ({listing.year})</td>
-                        <td>{mileage !== null ? `${new Intl.NumberFormat('sv-SE').format(mileage)} km` : 'Saknas'}</td>
-                        <td>{listing.username}</td>
-                        <td>{new Intl.NumberFormat('sv-SE').format(listing.price)} kr</td>
-                        <td>{listing.status}</td>
-                        <td>
-                          <div className={styles.actionsRow}>
-                            <button type="button" onClick={() => handleUpdateListingStatus(listing.id, 'ACTIVE')}>
-                              Aktiv
-                            </button>
-                            <button type="button" onClick={() => handleUpdateListingStatus(listing.id, 'SOLD')}>
-                              Såld
-                            </button>
-                            <button type="button" onClick={() => handleUpdateListingStatus(listing.id, 'REMOVED')}>
-                              Dold
-                            </button>
-                            <button
-                              type="button"
-                              className={styles.dangerButton}
-                              onClick={() => handleDeleteListing(listing.id)}
-                            >
-                              Ta bort
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
+                      <>
+                        <tr key={listing.id}>
+                          <td>{listing.id}</td>
+                          <td>{listing.brand} {listing.model} ({listing.year})</td>
+                          <td>{mileage !== null ? `${new Intl.NumberFormat('sv-SE').format(mileage)} km` : 'Saknas'}</td>
+                          <td>{listing.username}</td>
+                          <td>{new Intl.NumberFormat('sv-SE').format(listing.price)} kr</td>
+                          <td>{listing.status}</td>
+                          <td>
+                            <div className={styles.actionsRow}>
+                              <button type="button" onClick={() => handleStartEdit(listing)}>
+                                Redigera
+                              </button>
+                              <button type="button" onClick={() => handleUpdateListingStatus(listing.id, 'ACTIVE')}>
+                                Aktiv
+                              </button>
+                              <button type="button" onClick={() => handleUpdateListingStatus(listing.id, 'SOLD')}>
+                                Såld
+                              </button>
+                              <button type="button" onClick={() => handleUpdateListingStatus(listing.id, 'REMOVED')}>
+                                Dold
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.dangerButton}
+                                onClick={() => handleDeleteListing(listing.id)}
+                              >
+                                Ta bort
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                        {editingListingId === listing.id && (
+                          <tr key={`${listing.id}-edit`}>
+                            <td colSpan="7">
+                              <form
+                                className={styles.editForm}
+                                onSubmit={(event) => {
+                                  event.preventDefault()
+                                  handleEditSubmit(listing)
+                                }}
+                              >
+                                <label htmlFor={`admin-title-${listing.id}`}>Titel</label>
+                                <input
+                                  id={`admin-title-${listing.id}`}
+                                  value={editForm.title}
+                                  onChange={(event) => setEditForm((prev) => ({ ...prev, title: event.target.value }))}
+                                />
+                                <label htmlFor={`admin-price-${listing.id}`}>Pris</label>
+                                <input
+                                  id={`admin-price-${listing.id}`}
+                                  type="number"
+                                  value={editForm.price}
+                                  onChange={(event) => setEditForm((prev) => ({ ...prev, price: event.target.value }))}
+                                />
+                                <label htmlFor={`admin-description-${listing.id}`}>Beskrivning</label>
+                                <textarea
+                                  id={`admin-description-${listing.id}`}
+                                  rows="3"
+                                  value={editForm.description}
+                                  onChange={(event) => setEditForm((prev) => ({ ...prev, description: event.target.value }))}
+                                />
+                                <label htmlFor={`admin-images-${listing.id}`}>Lägg till bilder (max 6 totalt)</label>
+                                <input
+                                  id={`admin-images-${listing.id}`}
+                                  type="file"
+                                  accept="image/jpeg,image/png,image/webp"
+                                  multiple
+                                  onChange={(event) => {
+                                    const files = Array.from(event.target.files || [])
+                                    setEditSelectedFiles(files)
+                                  }}
+                                />
+                                <p className={styles.note}>
+                                  Befintliga bilder: {getListingImageCount(listing)}. Backend tillåter totalt 6 bilder per annons.
+                                </p>
+                                {editImagePreviewUrls.length > 0 && (
+                                  <div className={styles.previewRow}>
+                                    {editImagePreviewUrls.map((url, index) => (
+                                      <img key={`${url}-${index}`} src={url} alt="Förhandsvisning av ny bild" />
+                                    ))}
+                                  </div>
+                                )}
+                                <div className={styles.editActions}>
+                                  <button type="submit" disabled={submittingEdit}>
+                                    {submittingEdit ? 'Sparar...' : 'Spara ändring'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingListingId(null)
+                                      setEditForm(createInitialEditForm())
+                                      setEditSelectedFiles([])
+                                    }}
+                                  >
+                                    Avbryt
+                                  </button>
+                                </div>
+                              </form>
+                            </td>
+                          </tr>
+                        )}
+                      </>
                     )
                   })}
                 </tbody>

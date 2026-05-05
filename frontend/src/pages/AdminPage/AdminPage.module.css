@@ -154,6 +154,69 @@
   color: #ffffff;
 }
 
+.editForm {
+  display: grid;
+  gap: 8px;
+  padding: 8px 0 2px;
+}
+
+.editForm label {
+  font-size: 14px;
+  color: #444444;
+}
+
+.editForm input,
+.editForm textarea {
+  width: 100%;
+  border: 1px solid #d5d5d5;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+}
+
+.editActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.editActions button {
+  border: 1px solid #d5d5d5;
+  background: #ffffff;
+  color: #111111;
+  border-radius: 7px;
+  padding: 8px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.editActions button[type='submit'] {
+  border-color: #cc2200;
+  background: #cc2200;
+  color: #ffffff;
+}
+
+.previewRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.previewRow img {
+  width: 86px;
+  height: 66px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #e2e2e2;
+}
+
+.note {
+  margin: 0;
+  color: #5b5b5b;
+  font-size: 14px;
+}
+
 @media (max-width: 980px) {
   .statsGrid {
     grid-template-columns: 1fr;
