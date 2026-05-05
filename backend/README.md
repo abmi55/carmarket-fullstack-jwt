@@ -31,19 +31,20 @@ API:et körs på `http://localhost:8080`.
 Byggs och startas automatiskt via `docker-compose.yml` i projektroten.
 
 ```bash
-docker compose --profile dev up 
+docker compose --profile dev up --build
 ```
 
 ## Miljövariabler
 
 | Variabel | Beskrivning |
 |---|---|
-| `SPRING_DATASOURCE_URL` | JDBC-URL till databasen |
-| `SPRING_DATASOURCE_PASSWORD` | Databasens lösenord |
+| `SPRING_DATASOURCE_URL` | URL till MySQL-databasen |
+| `DB_USERNAME` | Användarnamn till MySQL |
+| `DB_PASSWORD` | Lösenord till MySQL |
 | `JWT_SECRET` | Hemlig nyckel för signering av JWT |
 | `JWT_EXPIRATION` | Tokenlivstid i millisekunder |
 | `SERVER_PORT` | Port som backend kör på |
-| `ALLOWED_ORIGIN` | Tillåten CORS-origin |
+| `ALLOWED_ORIGIN` | Tillåten CORS-origin, till exempel frontendens adress |
 
 ## Tester
 
