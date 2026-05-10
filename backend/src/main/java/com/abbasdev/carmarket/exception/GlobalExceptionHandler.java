@@ -1,6 +1,8 @@
 package com.abbasdev.carmarket.exception;
 
 import com.abbasdev.carmarket.dto.response.ErrorResponse;
+import com.abbasdev.carmarket.weather.exception.CityNotFoundException;
+import com.abbasdev.carmarket.weather.exception.WeatherProviderUnavailableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -28,6 +30,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ListingImageNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleListingImageNotFound(ListingImageNotFoundException ex) {
+        log.warn("Handled 404 NOT_FOUND: {}", ex.getMessage());
+        return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(CityNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleCityNotFound(CityNotFoundException ex) {
         log.warn("Handled 404 NOT_FOUND: {}", ex.getMessage());
         return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
     }
@@ -94,6 +102,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleImageStorage(ImageStorageException ex) {
         log.error("Handled 500 INTERNAL_SERVER_ERROR", ex);
         return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage());
+    }
+
+    @ExceptionHandler(WeatherProviderUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleWeatherProviderUnavailable(WeatherProviderUnavailableException ex) {
+        log.error("Handled 503 SERVICE_UNAVAILABLE: {}", ex.getMessage());
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)

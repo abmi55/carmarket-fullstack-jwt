@@ -11,6 +11,24 @@ Car Market är ett fullstack-projekt för bilannonser med Spring Boot backend, R
 1. Klona repot
 2. Kopiera `.env.example` till `.env` och fyll i dina värden
 
+```bash
+cp .env.example .env
+```
+
+`.env` ska innehålla:
+
+```env
+SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/carmarket
+DB_USERNAME=root
+DB_PASSWORD=ditt-lösenord
+JWT_SECRET=hemlig-nyckel-minst-256-bit
+JWT_EXPIRATION=10800000
+SERVER_PORT=8080
+ALLOWED_ORIGIN=http://localhost:5173
+```
+
+> **OBS:** `.env` committas aldrig till Git. Känsliga värden stannar lokalt.
+
 ### Starta i utvecklingsläge (hot reload)
 
 ```bash

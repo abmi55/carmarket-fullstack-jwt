@@ -1,13 +1,21 @@
-﻿.navbar {
+.navbar {
   position: relative;
   z-index: 6;
   height: 44px;
-  display: flex;
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  gap: 12px;
   align-items: center;
-  justify-content: space-between;
   padding: 0 14px;
   color: #ffffff;
   background: #000000;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .logo {
@@ -17,6 +25,7 @@
   font-weight: 800;
   line-height: 1;
   transform: scaleX(0.9);
+  text-align: center;
 }
 
 .iconButton {

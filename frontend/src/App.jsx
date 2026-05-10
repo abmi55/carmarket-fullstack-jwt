@@ -5,6 +5,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import Navbar from './components/Navbar/Navbar'
 import SlideMenu from './components/SlideMenu/SlideMenu'
 import UserCard from './components/UserCard/UserCard'
+import WeatherSidebar from './components/WeatherSidebar/WeatherSidebar'
 import HomePage from './pages/HomePage/HomePage'
 import CarListPage from './pages/CarListPage/CarListPage'
 import CarDetailPage from './pages/CarDetailPage/CarDetailPage'
@@ -18,10 +19,12 @@ function SiteShell() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isUserCardOpen, setIsUserCardOpen] = useState(false)
+  const [weatherOpen, setWeatherOpen] = useState(false)
   const [adminLoginIntent, setAdminLoginIntent] = useState(false)
 
   useEffect(() => {
     setIsMenuOpen(false)
+    setWeatherOpen(false)
   }, [location.pathname])
 
   useEffect(() => {
@@ -29,6 +32,7 @@ function SiteShell() {
       setAdminLoginIntent(false)
       setIsUserCardOpen(true)
       setIsMenuOpen(false)
+      setWeatherOpen(false)
       setSearchParams({}, { replace: true })
     }
   }, [isUserCardOpen, searchParams, setSearchParams])
@@ -37,20 +41,28 @@ function SiteShell() {
     setAdminLoginIntent(adminIntent)
     setIsUserCardOpen(true)
     setIsMenuOpen(false)
+    setWeatherOpen(false)
   }
 
   return (
-    <div className={isUserCardOpen ? 'app-shell app-shell--blurred' : 'app-shell'}>
+    <div className={isUserCardOpen || weatherOpen ? 'app-shell app-shell--blurred' : 'app-shell'}>
       <div className="app-top-nav">
         <Navbar
           onMenuToggle={() => {
             setIsMenuOpen((prev) => !prev)
+            setIsUserCardOpen(false)
+            setWeatherOpen(false)
+          }}
+          onWeatherToggle={() => {
+            setWeatherOpen((prev) => !prev)
+            setIsMenuOpen(false)
             setIsUserCardOpen(false)
           }}
           onUserToggle={() => {
             setAdminLoginIntent(false)
             setIsUserCardOpen((prev) => !prev)
             setIsMenuOpen(false)
+            setWeatherOpen(false)
           }}
         />
 
@@ -59,6 +71,8 @@ function SiteShell() {
           onClose={() => setIsMenuOpen(false)}
           onOpenUserCard={openUserCard}
         />
+
+        <WeatherSidebar isOpen={weatherOpen} onClose={() => setWeatherOpen(false)} />
       </div>
 
       <div className="app-route-content">

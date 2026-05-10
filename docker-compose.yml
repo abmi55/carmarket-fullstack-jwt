@@ -29,6 +29,7 @@ services:
       SERVER_PORT: ${SERVER_PORT}
       ALLOWED_ORIGIN: ${ALLOWED_ORIGIN}
       APP_UPLOAD_DIR: /app/uploads
+      OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY}
     volumes:
       - uploads-data:/app/uploads
     depends_on:

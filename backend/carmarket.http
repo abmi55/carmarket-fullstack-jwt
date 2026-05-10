@@ -14,8 +14,8 @@ POST {{baseUrl}}/api/auth/register
 Content-Type: application/json
 
 {
-  "username": "Abbas",
-  "email": "abbas@example.se",
+  "username": "thomas",
+  "email": "thomas@example.se",
   "password": "password123"
 }
 
