@@ -1,6 +1,6 @@
-﻿import styles from './Navbar.module.css'
+import styles from './Navbar.module.css'
 
-function Navbar({ onMenuToggle, onUserToggle, menuButtonRef, userButtonRef }) {
+function Navbar({ onMenuToggle, onWeatherToggle, onUserToggle, menuButtonRef, userButtonRef }) {
   return (
     <header className={styles.navbar}>
       <button
@@ -13,15 +13,25 @@ function Navbar({ onMenuToggle, onUserToggle, menuButtonRef, userButtonRef }) {
         <img src="/icons/menu.svg" alt="" aria-hidden="true" />
       </button>
       <p className={styles.logo}>CAR MARKET</p>
-      <button
-        type="button"
-        className={styles.iconButton}
-        aria-label="Öppna användarkort"
-        onClick={onUserToggle}
-        ref={userButtonRef}
-      >
-        <img src="/icons/user.svg" alt="" aria-hidden="true" />
-      </button>
+      <div className={styles.actions}>
+        <button
+          type="button"
+          className={styles.iconButton}
+          aria-label="Öppna väderpanel"
+          onClick={onWeatherToggle}
+        >
+          <img src="/icons/weather.svg" alt="" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className={styles.iconButton}
+          aria-label="Öppna användarkort"
+          onClick={onUserToggle}
+          ref={userButtonRef}
+        >
+          <img src="/icons/user.svg" alt="" aria-hidden="true" />
+        </button>
+      </div>
     </header>
   )
 }

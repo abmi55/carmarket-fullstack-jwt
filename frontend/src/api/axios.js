@@ -1,7 +1,7 @@
 ﻿import axios from 'axios'
 
 export const TOKEN_STORAGE_KEY = 'carmarket_token'
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+export const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'http://localhost:8080'
 
 const publicApi = axios.create({
   baseURL: API_BASE_URL,

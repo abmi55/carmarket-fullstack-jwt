@@ -66,6 +66,7 @@ public class SecurityConfig {
                 .cors(cors -> {})
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/weather", "/api/weather/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/listings/my-listings").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/listings/**").authenticated()
