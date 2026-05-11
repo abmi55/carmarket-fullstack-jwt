@@ -45,7 +45,10 @@ class AdminServiceTest {
                 listing(3L, Status.REMOVED)
         ));
 
-        assertEquals(3, adminService.getAllListingsAdmin().size());
+        var result = adminService.getAllListingsAdmin();
+
+        assertEquals(3, result.size());
+        assertEquals("ABC 123", result.getFirst().registrationNumber());
     }
 
     @Test
@@ -95,6 +98,7 @@ class AdminServiceTest {
                 .model("V70")
                 .year(2018)
                 .mileage(12345)
+                .registrationNumber("ABC 123")
                 .fuelType(FuelType.DIESEL)
                 .gearbox(Gearbox.AUTOMAT)
                 .build();

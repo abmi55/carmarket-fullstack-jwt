@@ -149,6 +149,7 @@ function CarDetailPage() {
                 <li><strong>Märke:</strong> {listing.brand}</li>
                 <li><strong>Modell:</strong> {listing.model}</li>
                 <li><strong>År:</strong> {listing.year}</li>
+                <li><strong>Registreringsnummer:</strong> {listing.registrationNumber || 'Saknas'}</li>
                 <li><strong>Miltal:</strong> {mileage !== null ? `${new Intl.NumberFormat('sv-SE').format(mileage)} km` : 'Saknas'}</li>
                 <li><strong>Pris:</strong> {new Intl.NumberFormat('sv-SE').format(listing.price)} kr</li>
                 <li><strong>Beskrivning:</strong> {listing.description || 'Ingen beskrivning tillagd.'}</li>

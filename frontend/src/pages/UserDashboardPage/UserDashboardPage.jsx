@@ -28,7 +28,10 @@ const createInitialEditForm = () => ({
   title: '',
   description: '',
   price: '',
+  registrationNumber: '',
 })
+
+const REGISTRATION_NUMBER_PATTERN = /^[A-Za-z]{3}\s?[A-Za-z0-9]{3}$/
 
 const getListingImageCount = (listing) => {
   const imageSources = [
@@ -186,6 +189,7 @@ function UserDashboardPage() {
       title: listing.title || '',
       description: listing.description || '',
       price: String(listing.price || ''),
+      registrationNumber: listing.registrationNumber || '',
     })
     setEditSelectedFiles([])
   }
@@ -194,8 +198,13 @@ function UserDashboardPage() {
     event.preventDefault()
     resetMessages()
 
-    if (!editForm.title.trim() || !editForm.price) {
-      setError('Titel och pris krävs för uppdatering.')
+    if (!editForm.title.trim() || !editForm.price || !editForm.registrationNumber.trim()) {
+      setError('Titel, pris och registreringsnummer krävs för uppdatering.')
+      return
+    }
+
+    if (!REGISTRATION_NUMBER_PATTERN.test(editForm.registrationNumber.trim())) {
+      setError('Registreringsnummer måste ha format ABC123 eller ABC 123.')
       return
     }
 
@@ -214,6 +223,7 @@ function UserDashboardPage() {
         title: editForm.title,
         description: editForm.description,
         price: Number(editForm.price),
+        registrationNumber: editForm.registrationNumber,
       })
 
       let successMessage = 'Annons uppdaterad.'
@@ -413,6 +423,7 @@ function UserDashboardPage() {
                   <article key={listing.id} className={styles.listingCard}>
                     <h3>{listing.brand} {listing.model}</h3>
                     <p>År: {listing.year}</p>
+                    <p>Registreringsnummer: {listing.registrationNumber || 'Saknas'}</p>
                     <p>Miltal: {mileage !== null ? `${new Intl.NumberFormat('sv-SE').format(mileage)} km` : 'Saknas'}</p>
                     <p>Pris: {new Intl.NumberFormat('sv-SE').format(listing.price)} kr</p>
                     <p>Status: {listing.status}</p>
@@ -432,6 +443,11 @@ function UserDashboardPage() {
                           value={editForm.price}
                           onChange={(event) => setEditForm((prev) => ({ ...prev, price: event.target.value }))}
                           placeholder="Pris"
+                        />
+                        <input
+                          value={editForm.registrationNumber}
+                          onChange={(event) => setEditForm((prev) => ({ ...prev, registrationNumber: event.target.value }))}
+                          placeholder="Registreringsnummer"
                         />
                         <textarea
                           value={editForm.description}

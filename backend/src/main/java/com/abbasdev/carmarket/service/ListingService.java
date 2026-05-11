@@ -183,10 +183,25 @@ public class ListingService {
             throw new UnauthorizedException("You are not allowed to update this listing");
         }
 
+        String normalizedRegistrationNumber = normalizeRegistrationNumber(request.registrationNumber());
+        if (listingRepository.existsByRegistrationNumberAndListingActiveAndIdNot(normalizedRegistrationNumber, id)) {
+            log.warn("ListingService.updateListing duplicate registration number listingId={} username={} registrationNumber={}",
+                    id, username, normalizedRegistrationNumber);
+            throw new DuplicateRegistrationNumberException(duplicateRegistrationMessage(normalizedRegistrationNumber));
+        }
+
         listing.setTitle(request.title());
         listing.setDescription(request.description());
         listing.setPrice(request.price());
-        Listing saved = listingRepository.save(listing);
+        listing.getCar().setRegistrationNumber(normalizedRegistrationNumber);
+        Listing saved;
+        try {
+            saved = listingRepository.saveAndFlush(listing);
+        } catch (DataIntegrityViolationException ex) {
+            log.warn("ListingService.updateListing duplicate registration number on save listingId={} username={} registrationNumber={}",
+                    id, username, normalizedRegistrationNumber);
+            throw new DuplicateRegistrationNumberException(duplicateRegistrationMessage(normalizedRegistrationNumber));
+        }
         log.info("ListingService.updateListing completed listingId={} username={}", id, username);
         return ListingResponse.from(saved);
     }
