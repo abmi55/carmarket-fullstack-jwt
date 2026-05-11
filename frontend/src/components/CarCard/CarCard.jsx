@@ -68,6 +68,7 @@ function CarCard({ listing }) {
           <h3>{listing.brand} {listing.model}</h3>
           <p className={styles.year}>Årsmodell {listing.year}</p>
           <p className={styles.year}>Miltal {mileage !== null ? `${new Intl.NumberFormat('sv-SE').format(mileage)} km` : 'saknas'}</p>
+          <p className={styles.meta}>Reg.nr {listing.registrationNumber || 'saknas'}</p>
           <p className={styles.price}>{formatPrice(listing.price)}</p>
           <span className={`${styles.status} ${statusClass}`}>{status}</span>
         </div>

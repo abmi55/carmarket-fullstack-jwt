@@ -95,7 +95,8 @@ class ListingIntegrationTest {
                         .content("""
                                 {"title":"Volvo V70","description":"Clean car","price":180000,"brand":"Volvo","model":"V70","year":2019,"mileage":100000,"registrationNumber":"ABC 123","fuelType":"DIESEL","gearbox":"AUTOMAT"}
                                 """))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.registrationNumber").value("ABC 123"));
 
         List<Listing> listings = listingRepository.findAll();
         assertEquals(1, listings.size());
@@ -124,6 +125,7 @@ class ListingIntegrationTest {
 
         assertTrue(body.contains("Toyota Corolla"));
         assertFalse(body.contains("Toyota Avensis"));
+        assertTrue(body.contains("\"registrationNumber\":\"GHI 789\""));
     }
 
     @Test
@@ -164,9 +166,68 @@ class ListingIntegrationTest {
                         .header("Authorization", "Bearer " + otherToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"title":"Updated","description":"new","price":200000}
+                                {"title":"Updated","description":"new","price":200000,"registrationNumber":"MNO 222"}
                                 """))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void updateListingUpdatesRegistrationNumber() throws Exception {
+        registerUser("anna", "anna@example.com", "secret123");
+        String token = loginAndGetToken("anna", "secret123");
+        createListing(token, "Volvo V70", "Volvo", "V70", 2019, 180000, 100000, "UPD 111", FuelType.DIESEL, Gearbox.AUTOMAT);
+        Listing listing = listingRepository.findAll().getFirst();
+
+        mockMvc.perform(put("/api/listings/" + listing.getId())
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Updated","description":"new","price":200000,"registrationNumber":"upd222"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registrationNumber").value("UPD 222"));
+
+        assertEquals("UPD 222", listingRepository.findById(listing.getId()).orElseThrow().getCar().getRegistrationNumber());
+    }
+
+    @Test
+    void updateListingWithSameRegistrationNumberKeepsWorking() throws Exception {
+        registerUser("anna", "anna@example.com", "secret123");
+        String token = loginAndGetToken("anna", "secret123");
+        createListing(token, "Volvo V70", "Volvo", "V70", 2019, 180000, 100000, "SAM 111", FuelType.DIESEL, Gearbox.AUTOMAT);
+        Listing listing = listingRepository.findAll().getFirst();
+
+        mockMvc.perform(put("/api/listings/" + listing.getId())
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Updated","description":"new","price":200000,"registrationNumber":"sam111"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registrationNumber").value("SAM 111"));
+    }
+
+    @Test
+    void updateListingToDuplicateRegistrationNumberReturns409() throws Exception {
+        registerUser("anna", "anna@example.com", "secret123");
+        String token = loginAndGetToken("anna", "secret123");
+        createListing(token, "Volvo V70", "Volvo", "V70", 2019, 180000, 100000, "DUP 111", FuelType.DIESEL, Gearbox.AUTOMAT);
+        createListing(token, "Toyota Avensis", "Toyota", "Avensis", 2020, 220000, 50000, "DUP 222", FuelType.HYBRID, Gearbox.AUTOMAT);
+        List<Listing> listings = listingRepository.findAll();
+        Long listingIdToUpdate = listings.stream()
+                .filter(item -> "Volvo V70".equals(item.getTitle()))
+                .findFirst()
+                .orElseThrow()
+                .getId();
+
+        mockMvc.perform(put("/api/listings/" + listingIdToUpdate)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Updated","description":"new","price":200000,"registrationNumber":"dup222"}
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Car with registration number DUP 222 already exists"));
     }
 
     @Test
@@ -228,6 +289,7 @@ class ListingIntegrationTest {
         Long imageId = listingImageRepository.findAllByListingId(listingId).getFirst().getId();
         mockMvc.perform(get("/api/listings/" + listingId))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registrationNumber").value("IMG 101"))
                 .andExpect(jsonPath("$.images[0].id").value(imageId))
                 .andExpect(jsonPath("$.images[0].fileName").value("car.jpg"))
                 .andExpect(jsonPath("$.images[0].contentType").value("image/jpeg"))
@@ -367,9 +429,44 @@ class ListingIntegrationTest {
 
         mockMvc.perform(get("/api/listings/" + listingId))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registrationNumber").value("IMG 107"))
                 .andExpect(jsonPath("$.images[0].sortOrder").value(1))
                 .andExpect(jsonPath("$.images[1].sortOrder").value(2))
                 .andExpect(jsonPath("$.images[2].sortOrder").value(3));
+    }
+
+    @Test
+    void getMyListingsIncludesRegistrationNumber() throws Exception {
+        registerUser("anna", "anna@example.com", "secret123");
+        String token = loginAndGetToken("anna", "secret123");
+
+        createListing(token, "Volvo V70", "Volvo", "V70", 2019, 180000, 100000, "XYZ 987", FuelType.DIESEL, Gearbox.AUTOMAT);
+
+        mockMvc.perform(get("/api/listings/my-listings")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].registrationNumber").value("XYZ 987"));
+    }
+
+    @Test
+    void getAdminListingsIncludesRegistrationNumber() throws Exception {
+        registerUser("anna", "anna@example.com", "secret123");
+        String userToken = loginAndGetToken("anna", "secret123");
+        createListing(userToken, "Volvo V70", "Volvo", "V70", 2019, 180000, 100000, "ADM 123", FuelType.DIESEL, Gearbox.AUTOMAT);
+
+        User admin = User.builder()
+                .username("admin")
+                .email("admin@example.com")
+                .password(passwordEncoder.encode("admin123"))
+                .role(Role.ADMIN)
+                .build();
+        userRepository.save(admin);
+        String adminToken = loginAndGetToken("admin", "admin123");
+
+        mockMvc.perform(get("/api/admin/listings")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].registrationNumber").value("ADM 123"));
     }
 
     private void registerUser(String username, String email, String password) throws Exception {

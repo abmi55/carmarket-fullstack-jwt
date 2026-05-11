@@ -17,6 +17,7 @@ public record ListingResponse(
         String model,
         int year,
         Integer mileage,
+        String registrationNumber,
         List<ListingImageResponse> images
 ) {
     public static ListingResponse from(Listing listing) {
@@ -38,6 +39,7 @@ public record ListingResponse(
                 listing.getCar().getModel(),
                 listing.getCar().getYear(),
                 listing.getCar().getMileage(),
+                listing.getCar().getRegistrationNumber(),
                 imageResponses
         );
     }

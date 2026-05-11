@@ -66,6 +66,8 @@ class ListingServiceTest {
         assertEquals(2, result.size());
         assertEquals("ACTIVE", result.get(0).status());
         assertEquals("ACTIVE", result.get(1).status());
+        assertEquals("ABC 123", result.get(0).registrationNumber());
+        assertEquals("ABC 123", result.get(1).registrationNumber());
     }
 
     @Test
@@ -84,6 +86,7 @@ class ListingServiceTest {
                 .model("V70")
                 .year(2019)
                 .mileage(10000)
+                .registrationNumber("ABC 123")
                 .fuelType(FuelType.DIESEL)
                 .gearbox(Gearbox.AUTOMAT)
                 .build();
@@ -111,6 +114,7 @@ class ListingServiceTest {
         assertEquals(6L, response.id());
         assertEquals("owner", response.username());
         assertEquals("Volvo", response.brand());
+        assertEquals("ABC 123", response.registrationNumber());
     }
 
     @Test
@@ -177,14 +181,48 @@ class ListingServiceTest {
         User admin = user("admin", Role.ADMIN);
         when(listingRepository.findById(12L)).thenReturn(Optional.of(listing));
         when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
-        when(listingRepository.save(any(Listing.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(listingRepository.existsByRegistrationNumberAndListingActiveAndIdNot("XYZ 987", 12L)).thenReturn(false);
+        when(listingRepository.saveAndFlush(any(Listing.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        UpdateListingRequest request = new UpdateListingRequest("Updated", "new", 200000);
+        UpdateListingRequest request = new UpdateListingRequest("Updated", "new", 200000, "xyz987");
         var response = listingService.updateListing(12L, request, "admin");
 
         assertEquals("Updated", response.title());
         assertEquals(200000, response.price());
-        verify(listingRepository).save(listing);
+        assertEquals("XYZ 987", response.registrationNumber());
+        assertEquals("XYZ 987", listing.getCar().getRegistrationNumber());
+        verify(listingRepository).saveAndFlush(listing);
+    }
+
+    @Test
+    void updateListingAllowsUnchangedRegistrationNumberForSameListing() {
+        Listing listing = listing(14L, "owner", Role.USER, Status.ACTIVE);
+        User owner = user("owner", Role.USER);
+        when(listingRepository.findById(14L)).thenReturn(Optional.of(listing));
+        when(userRepository.findByUsername("owner")).thenReturn(Optional.of(owner));
+        when(listingRepository.existsByRegistrationNumberAndListingActiveAndIdNot("ABC 123", 14L)).thenReturn(false);
+        when(listingRepository.saveAndFlush(any(Listing.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UpdateListingRequest request = new UpdateListingRequest("Updated", "new", 200000, "ABC 123");
+
+        var response = listingService.updateListing(14L, request, "owner");
+
+        assertEquals("ABC 123", response.registrationNumber());
+        verify(listingRepository).saveAndFlush(listing);
+    }
+
+    @Test
+    void updateListingThrowsConflictWhenRegistrationNumberAlreadyExistsOnAnotherActiveListing() {
+        Listing listing = listing(15L, "owner", Role.USER, Status.ACTIVE);
+        User owner = user("owner", Role.USER);
+        when(listingRepository.findById(15L)).thenReturn(Optional.of(listing));
+        when(userRepository.findByUsername("owner")).thenReturn(Optional.of(owner));
+        when(listingRepository.existsByRegistrationNumberAndListingActiveAndIdNot("DEF 456", 15L)).thenReturn(true);
+
+        UpdateListingRequest request = new UpdateListingRequest("Updated", "new", 200000, "def456");
+
+        assertThrows(DuplicateRegistrationNumberException.class, () -> listingService.updateListing(15L, request, "owner"));
+        verify(listingRepository, never()).saveAndFlush(any(Listing.class));
     }
 
     private Listing listing(Long id, String ownerUsername, Role ownerRole, Status status) {

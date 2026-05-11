@@ -57,7 +57,7 @@ class ListingControllerSliceTest {
     @Test
     void getListingsReturnsOkForPublicEndpoint() throws Exception {
         when(listingService.getAllListings()).thenReturn(List.of(
-                new ListingResponse(1L, "t", "d", 100000, "ACTIVE", "owner", "Volvo", "V70", 2019, 10000, List.of())
+                new ListingResponse(1L, "t", "d", 100000, "ACTIVE", "owner", "Volvo", "V70", 2019, 10000, "ABC 123", List.of())
         ));
 
         mockMvc.perform(get("/api/listings"))
@@ -76,7 +76,7 @@ class ListingControllerSliceTest {
     @WithMockUser(username = "owner", roles = "USER")
     void postListingWithMockUserReturnsCreated() throws Exception {
         when(listingService.createListing(any(), eq("owner")))
-                .thenReturn(new ListingResponse(1L, "t", "d", 100000, "ACTIVE", "owner", "Volvo", "V70", 2019, 10000, List.of()));
+                .thenReturn(new ListingResponse(1L, "t", "d", 100000, "ACTIVE", "owner", "Volvo", "V70", 2019, 10000, "ABC 123", List.of()));
 
         mockMvc.perform(post("/api/listings")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -105,7 +105,7 @@ class ListingControllerSliceTest {
     @Test
     void getSearchWithFilterReturnsOk() throws Exception {
         when(listingService.searchListings("Volvo", null, null, null, null, null))
-                .thenReturn(List.of(new ListingResponse(1L, "t", "d", 100000, "ACTIVE", "owner", "Volvo", "V70", 2019, 5000, List.of())));
+                .thenReturn(List.of(new ListingResponse(1L, "t", "d", 100000, "ACTIVE", "owner", "Volvo", "V70", 2019, 5000, "ABC 123", List.of())));
 
         mockMvc.perform(get("/api/listings/search").param("brand", "Volvo"))
                 .andExpect(status().isOk());
@@ -176,5 +176,30 @@ class ListingControllerSliceTest {
                                 {"imageIds":[10,11]}
                                 """))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(username = "owner", roles = "USER")
+    void putListingWithMockUserReturnsOk() throws Exception {
+        when(listingService.updateListing(anyLong(), any(), eq("owner")))
+                .thenReturn(new ListingResponse(1L, "updated", "d", 120000, "ACTIVE", "owner", "Volvo", "V70", 2019, 10000, "XYZ 987", List.of()));
+
+        mockMvc.perform(put("/api/listings/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"updated","description":"d","price":120000,"registrationNumber":"XYZ 987"}
+                                """))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(username = "owner", roles = "USER")
+    void putListingWithInvalidBodyReturnsBadRequest() throws Exception {
+        mockMvc.perform(put("/api/listings/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"","description":"d","price":120000,"registrationNumber":"bad"}
+                                """))
+                .andExpect(status().isBadRequest());
     }
 }

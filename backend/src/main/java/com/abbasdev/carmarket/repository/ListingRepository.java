@@ -30,4 +30,13 @@ public interface ListingRepository extends JpaRepository<Listing, Long>, JpaSpec
 
     @Query("SELECT COUNT(l) > 0 FROM Listing l WHERE l.car.registrationNumber = :regNr AND l.status = 'ACTIVE'")
     boolean existsByRegistrationNumberAndListingActive(@Param("regNr") String regNr);
+
+    @Query("""
+            SELECT COUNT(l) > 0
+            FROM Listing l
+            WHERE l.car.registrationNumber = :regNr
+              AND l.status = 'ACTIVE'
+              AND l.id <> :listingId
+            """)
+    boolean existsByRegistrationNumberAndListingActiveAndIdNot(@Param("regNr") String regNr, @Param("listingId") Long listingId);
 }

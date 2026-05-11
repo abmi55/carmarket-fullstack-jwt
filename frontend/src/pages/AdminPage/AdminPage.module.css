@@ -130,6 +130,12 @@
   color: #555555;
 }
 
+.subValue {
+  margin-top: 4px;
+  color: #555555;
+  font-size: 14px;
+}
+
 .actionsRow {
   display: flex;
   flex-wrap: wrap;

@@ -7,7 +7,10 @@ const createInitialEditForm = () => ({
   title: '',
   description: '',
   price: '',
+  registrationNumber: '',
 })
+
+const REGISTRATION_NUMBER_PATTERN = /^[A-Za-z]{3}\s?[A-Za-z0-9]{3}$/
 
 const getListingImageCount = (listing) => {
   const imageSources = [
@@ -107,6 +110,7 @@ function AdminPage() {
         String(listing.id),
         listing.brand,
         listing.model,
+        listing.registrationNumber,
         listing.username,
         listing.status,
       ]
@@ -183,6 +187,7 @@ function AdminPage() {
       title: listing.title || '',
       description: listing.description || '',
       price: String(listing.price || ''),
+      registrationNumber: listing.registrationNumber || '',
     })
     setEditSelectedFiles([])
   }
@@ -190,8 +195,13 @@ function AdminPage() {
   const handleEditSubmit = async (listing) => {
     clearMessages()
 
-    if (!editForm.title.trim() || !editForm.price) {
-      setError('Titel och pris krävs för uppdatering.')
+    if (!editForm.title.trim() || !editForm.price || !editForm.registrationNumber.trim()) {
+      setError('Titel, pris och registreringsnummer krävs för uppdatering.')
+      return
+    }
+
+    if (!REGISTRATION_NUMBER_PATTERN.test(editForm.registrationNumber.trim())) {
+      setError('Registreringsnummer måste ha format ABC123 eller ABC 123.')
       return
     }
 
@@ -209,6 +219,7 @@ function AdminPage() {
         title: editForm.title,
         description: editForm.description,
         price: Number(editForm.price),
+        registrationNumber: editForm.registrationNumber,
       })
 
       let successMessage = 'Annons uppdaterad.'
@@ -314,7 +325,10 @@ function AdminPage() {
                       <>
                         <tr key={listing.id}>
                           <td>{listing.id}</td>
-                          <td>{listing.brand} {listing.model} ({listing.year})</td>
+                          <td>
+                            <div>{listing.brand} {listing.model} ({listing.year})</div>
+                            <div className={styles.subValue}>Reg.nr: {listing.registrationNumber || 'Saknas'}</div>
+                          </td>
                           <td>{mileage !== null ? `${new Intl.NumberFormat('sv-SE').format(mileage)} km` : 'Saknas'}</td>
                           <td>{listing.username}</td>
                           <td>{new Intl.NumberFormat('sv-SE').format(listing.price)} kr</td>
@@ -365,6 +379,12 @@ function AdminPage() {
                                   type="number"
                                   value={editForm.price}
                                   onChange={(event) => setEditForm((prev) => ({ ...prev, price: event.target.value }))}
+                                />
+                                <label htmlFor={`admin-registration-number-${listing.id}`}>Registreringsnummer</label>
+                                <input
+                                  id={`admin-registration-number-${listing.id}`}
+                                  value={editForm.registrationNumber}
+                                  onChange={(event) => setEditForm((prev) => ({ ...prev, registrationNumber: event.target.value }))}
                                 />
                                 <label htmlFor={`admin-description-${listing.id}`}>Beskrivning</label>
                                 <textarea
