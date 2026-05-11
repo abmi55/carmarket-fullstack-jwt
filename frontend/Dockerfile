@@ -8,7 +8,12 @@ CMD ["npm", "run", "dev", "--", "--host"]
 FROM node:20-alpine as builder
 WORKDIR /app
 COPY . .
-RUN npm install && npm run build
+RUN npm install
+
+ARG VITE_API_BASE_URL
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+
+RUN npm run build
 
 FROM nginx:alpine
 COPY --from=builder /app/dist /usr/share/nginx/html
