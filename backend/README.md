@@ -1,77 +1,59 @@
-# Car Market – Backend
+# Car Market API
 
-Spring Boot REST API med JWT-autentisering och MySQL.
+A Spring Boot REST API for Car Market. The backend handles authentication, car listings, image management, administration, and weather data.
 
-## Förutsättningar
+## Features
+
+- User registration and login with JWT authentication
+- Role-based access control for `USER` and `ADMIN`
+- Create, update, remove, and retrieve car listings
+- Search and filter listings by brand, model, price, year, and fuel type
+- Manage listings created by the authenticated user
+- Upload, retrieve, delete, and reorder listing images
+- Administrative management of users and listings
+- Current weather and forecasts through the OpenWeather API
+
+## Technology Stack
+
+### Application
 
 - Java 21
+- Spring Boot
+- Spring Web MVC
+- Spring Data JPA
+- Spring Security
+- Bean Validation
+- Lombok
 - Maven
-- Docker (för lokal databas)
-- IntelliJ IDEA med [EnvFile-plugin](https://plugins.jetbrains.com/plugin/7861-envfile)
 
-## Kom igång lokalt
+### Data and Storage
 
-1. Starta MySQL från projektrot:
+- MySQL
+- H2 for testing
+- Local file storage for listing images
 
-```bash
-docker compose up mysql -d
-```
+### Security
 
-2. Kopiera `.env.example` till `.env` i projektroten och fyll i värdena:
+- JWT authentication
+- BCrypt password hashing
+- Role-based authorization
+- CORS configuration through environment variables
+- Request validation
 
-```bash
-cp .env.example .env
-```
+### Testing
 
-`.env` ska innehålla:
+- JUnit
+- Unit tests for service and security logic
+- Controller slice tests
+- Repository tests using H2
+- Integration tests
 
-```env
-SPRING_DATASOURCE_URL=jdbc:mysql://localhost:3306/carmarket
-DB_USERNAME=root
-DB_PASSWORD=ditt-lösenord
-JWT_SECRET=hemlig-nyckel-minst-256-bit
-JWT_EXPIRATION=10800000
-SERVER_PORT=8080
-ALLOWED_ORIGIN=http://localhost:5173
-```
+### Containerization
 
-> **OBS:** Använd `localhost` som host när du kör lokalt. `mysql` används bara inuti Docker-nätverket.
+- Docker multi-stage build
+- Docker Compose for local orchestration
 
-3. Starta backend via **Run-knappen i IntelliJ** (EnvFile-pluginet läser `.env` automatiskt).
-
-> **OBS:** `mvn spring-boot:run` i terminalen fungerar inte utan att miljövariabler sätts manuellt, använd därför IntelliJ.
-
-API:et körs på `http://localhost:8080`.
-
-## Köra med Docker
-
-Byggs och startas automatiskt via `docker-compose.yml` i projektroten. Använd då `mysql` som host i `.env`.
-
-```bash
-docker compose --profile dev up --build
-```
-
-## Miljövariabler
-
-| Variabel | Beskrivning |
-|---|---|
-| `SPRING_DATASOURCE_URL` | URL till MySQL-databasen |
-| `DB_USERNAME` | Användarnamn till MySQL |
-| `DB_PASSWORD` | Lösenord till MySQL |
-| `JWT_SECRET` | Hemlig nyckel för signering av JWT |
-| `JWT_EXPIRATION` | Tokenlivstid i millisekunder |
-| `SERVER_PORT` | Port som backend kör på |
-| `ALLOWED_ORIGIN` | Tillåten CORS-origin, till exempel frontendens adress |
-
-## Tester
-
-```bash
-mvn test
-```
-
-Projektet använder fyra testnivåer: `@DataJpaTest`, `@ExtendWith(MockitoExtension.class)`, `@WebMvcTest` och `@SpringBootTest`.
-
-## Projektstruktur
+## Project Structure
 
 ```
 backend/
@@ -80,13 +62,13 @@ backend/
 │   │   ├── config/
 │   │   ├── controller/
 │   │   ├── dto/
-│   │   │   ├── request/
-│   │   │   └── response/
 │   │   ├── exception/
 │   │   ├── model/
 │   │   ├── repository/
 │   │   ├── security/
-│   │   └── service/
+│   │   ├── service/
+│   │   └── weather/
+│   ├── main/resources/
 │   └── test/java/.../carmarket/
 │       ├── integration/
 │       ├── model/
@@ -96,3 +78,44 @@ backend/
 ├── Dockerfile
 └── pom.xml
 ```
+
+## Configuration
+
+Copy `.env.example` from the project root to `.env` and configure the required values.
+
+| Variable | Description |
+|---|---|
+| `SPRING_DATASOURCE_URL` | MySQL connection URL |
+| `DB_USERNAME` | MySQL username |
+| `DB_PASSWORD` | MySQL password |
+| `JWT_SECRET` | Secret used to sign JWT tokens |
+| `JWT_EXPIRATION` | JWT lifetime in milliseconds |
+| `SERVER_PORT` | Backend server port |
+| `ALLOWED_ORIGIN` | Allowed frontend origin for CORS |
+| `APP_UPLOAD_DIR` | Directory used to store listing images |
+| `OPENWEATHER_API_KEY` | API key for OpenWeather |
+
+When running through Docker Compose, use `mysql` as the database host. When running the backend outside Docker, use `localhost`.
+
+## Run with Docker
+
+From the project root:
+
+```bash
+docker compose --profile dev up --build
+```
+
+The API is available at `http://localhost:8080`.
+
+## Run Tests
+
+From the `backend` directory:
+
+```bash
+mvn test
+```
+
+## File Upload Limits
+
+- Maximum file size: 5 MB per image
+- Maximum multipart request size: 30 MB

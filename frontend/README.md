@@ -1,67 +1,101 @@
-# Car Market – Frontend
+# Car Market Frontend
 
-React + TypeScript + Vite frontend med Tailwind CSS.
+A React single-page application for browsing car listings, managing user accounts, and administering the Car Market platform.
 
-## Förutsättningar
+## Features
 
-- Node.js 20+
-- npm
+- Browse car listings and view listing details
+- Search and filter available cars
+- User registration and login
+- Protected user dashboard for managing personal listings
+- Protected administrator view for platform management
+- Weather information displayed through the backend API
+- Client-side routing with React Router
 
-## Kom igång lokalt
+## Technology Stack
+
+### Application
+
+- React
+- Vite
+- React Router
+- Axios
+- JavaScript and TypeScript
+- CSS Modules
+
+### Code Quality
+
+- ESLint
+- React Hooks linting
+
+### Containerization and Serving
+
+- Docker
+- Docker Compose
+- Nginx for serving the production build
+
+## Project Structure
+
+```
+frontend/
+├── public/                 # Static assets
+├── src/
+│   ├── api/                # API clients and requests
+│   ├── assets/             # Application assets
+│   ├── components/         # Reusable UI components
+│   ├── context/            # Authentication state
+│   ├── pages/              # Route-level page components
+│   ├── utils/              # Shared utilities
+│   └── App.jsx             # Application routes
+├── Dockerfile
+├── nginx.conf
+└── package.json
+```
+
+## API Configuration
+
+The frontend uses `VITE_API_BASE_URL` to configure the backend API base URL. If it is not set, the application uses `http://localhost:8080`.
+
+```env
+VITE_API_BASE_URL=http://localhost:8080
+```
+
+## Local Development
+
+From the `frontend` directory:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Frontend körs på `http://localhost:5173`.  
-Backend förväntas köra på `http://localhost:8080`.
+The application runs on `http://localhost:5173`.
 
-## Köra med Docker
-
-### Utvecklingsläge (hot reload)
+## Available Scripts
 
 ```bash
-docker compose --profile dev up frontend-dev 
-```
-
-### Produktionsläge (Nginx)
-
-```bash
-docker compose --profile prod up frontend-prod 
-```
-
-## Bygga för produktion
-
-```bash
+npm run dev
 npm run build
+npm run lint
+npm run preview
 ```
 
-Statiska filer hamnar i `dist/`.
+## Run with Docker
 
-## Projektstruktur
+From the project root:
 
+```bash
+docker compose --profile dev up --build
 ```
-frontend/
-├── src/
-│   ├── api/
-│   ├── assets/
-│   ├── components/
-│   │   ├── CarCard/
-│   │   ├── Navbar/
-│   │   ├── SlideMenu/
-│   │   └── UserCard/
-│   ├── context/
-│   ├── pages/
-│   │   ├── AdminPage/
-│   │   ├── CarDetailPage/
-│   │   ├── CarListPage/
-│   │   ├── HomePage/
-│   │   ├── RegisterPage/
-│   │   └── UserDashboardPage/
-│   └── utils/
-├── public/
-├── Dockerfile
-├── nginx.conf
-└── package.json
+
+This starts the Vite development server with hot reload.
+
+## Production Mode
+
+From the project root:
+
+```bash
+docker compose --profile prod up --build
 ```
+
+The production build is served by Nginx on `http://localhost:5173`.
